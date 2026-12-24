@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ToolCall",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "callId",
+    "name",
+    "arguments"
+  ],
+  "properties": {
+    "callId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "arguments": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [],
+      "properties": {}
+    }
+  }
+}

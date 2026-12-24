@@ -1,0 +1,57 @@
+{
+  "$schema": "../contracts/config.schema.json",
+  "runtime": {
+    "allowSimulated": true,
+    "tickIntervalMs": 250
+  },
+  "director": {
+    "priorityUser": 80,
+    "priorityGame": 50,
+    "priorityLiveChat": 20,
+    "ttlUserMs": 60000,
+    "ttlGameMs": 10000,
+    "ttlLiveChatMs": 30000,
+    "minConfidence": 0.5,
+    "floorTimeoutMs": 15000,
+    "maxPending": 20,
+    "chatMinChars": 2,
+    "chatMaxChars": 200
+  },
+  "llm": {
+    "provider": "fake",
+    "model": "",
+    "baseUrl": "",
+    "apiKeyEnv": "PRIESTESS_LLM_API_KEY",
+    "timeoutMs": 60000,
+    "historyTurns": 12
+  },
+  "expression": {
+    "softMaxChars": 60,
+    "hardMaxChars": 120,
+    "maxDelayMs": 3000,
+    "blockedTerms": []
+  },
+  "speech": {
+    "tts": "fake",
+    "prefetch": 2,
+    "fakeMsPerChar": 30
+  },
+  "stage": {
+    "kind": "console"
+  },
+  "tools": {
+    "maxConcurrent": 4,
+    "timeoutMs": 20000
+  },
+  "memory": {
+    "path": "data/memory.db"
+  },
+  "game": {
+    "title": "Arknights",
+    "maxObservationAgeMs": 2000,
+    "maxConsecutiveFailures": 3
+  },
+  "persona": {
+    "version": "v1"
+  }
+}

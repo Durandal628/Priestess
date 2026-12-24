@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GameControl",
+  "type": "object",
+  "description": "Core to game service. Phase D.",
+  "additionalProperties": false,
+  "required": [
+    "command"
+  ],
+  "properties": {
+    "command": {
+      "type": "string",
+      "enum": [
+        "start",
+        "pause",
+        "resume",
+        "take_over",
+        "hand_back",
+        "stop"
+      ]
+    }
+  }
+}

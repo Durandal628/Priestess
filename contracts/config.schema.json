@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Runtime configuration",
+  "type": "object",
+  "description": "config/runtime.json. Every key is required; unknown keys are errors.",
+  "additionalProperties": false,
+  "required": [
+    "runtime",
+    "director",
+    "llm",
+    "expression",
+    "speech",
+    "stage",
+    "tools",
+    "memory",
+    "game",
+    "persona"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowSimulated",
+        "tickIntervalMs"
+      ],
+      "properties": {
+        "allowSimulated": {
+          "type": "boolean",
+          "description": "Must be true while the LLM or TTS is fake. Set false when live."
+        },
+        "tickIntervalMs": {
+          "type": "integer",
+          "description": "How often expiry is checked when nothing happens.",
+          "minimum": 1
+        }
+      }
+    },
+    "director": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priorityUser",
+        "priorityGame",
+        "priorityLiveChat",
+        "ttlUserMs",
+        "ttlGameMs",
+        "ttlLiveChatMs",
+        "minConfidence",
+        "floorTimeoutMs",
+        "maxPending",
+        "chatMinChars",
+        "chatMaxChars"
+      ],
+      "properties": {
+        "priorityUser": {
+          "type": "integer",
+          "description": "Mic and typed text. Only these and stop interrupt her."
+        },
+        "priorityGame": {
+          "type": "integer"
+        },
+        "priorityLiveChat": {
+          "type": "integer"
+        },
+        "ttlUserMs": {
+          "type": "integer",
+          "description": "A request older than this is dropped, not answered late.",
+          "minimum": 1
+        },
+        "ttlGameMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ttlLiveChatMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minConfidence": {
+          "type": "number",
+          "description": "Mic events below this are ignored.",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "floorTimeoutMs": {
+          "type": "integer",
+          "description": "Give the floor back if a transcript never arrives.",
+          "minimum": 1
+        },
+        "maxPending": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "chatMinChars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "chatMaxChars": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "llm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "model",
+        "baseUrl",
+        "apiKeyEnv",
+        "timeoutMs",
+        "historyTurns"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "cloud and local are not implemented.",
+          "enum": [
+            "fake",
+            "cloud",
+            "local"
+          ]
+        },
+        "model": {
+          "type": "string"
+        },
+        "baseUrl": {
+          "type": "string"
+        },
+        "apiKeyEnv": {
+          "type": "string",
+          "description": "NAME of the environment variable that holds the key. Never the key."
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "historyTurns": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "expression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "softMaxChars",
+        "hardMaxChars",
+        "maxDelayMs",
+        "blockedTerms"
+      ],
+      "properties": {
+        "softMaxChars": {
+          "type": "integer",
+          "description": "After this, a comma may end a segment.",
+          "minimum": 1
+        },
+        "hardMaxChars": {
+          "type": "integer",
+          "description": "After this, any character may.",
+          "minimum": 1
+        },
+        "maxDelayMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blockedTerms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "speech": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tts",
+        "prefetch",
+        "fakeMsPerChar"
+      ],
+      "properties": {
+        "tts": {
+          "type": "string",
+          "description": "voice_service is not implemented.",
+          "enum": [
+            "fake",
+            "voice_service"
+          ]
+        },
+        "prefetch": {
+          "type": "integer",
+          "description": "Segments synthesized at once.",
+          "minimum": 1
+        },
+        "fakeMsPerChar": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "portrait and live2d are not implemented.",
+          "enum": [
+            "console",
+            "portrait",
+            "live2d"
+          ]
+        }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxConcurrent",
+        "timeoutMs"
+      ],
+      "properties": {
+        "maxConcurrent": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Not opened by the text loop yet (phase C).",
+          "minLength": 1
+        }
+      }
+    },
+    "game": {
+      "type": "object",
+      "description": "Read by the game service in phase D.",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "maxObservationAgeMs",
+        "maxConsecutiveFailures"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "maxObservationAgeMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxConsecutiveFailures": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "A folder under persona/. Changed by hand only.",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

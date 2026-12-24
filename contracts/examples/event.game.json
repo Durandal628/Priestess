@@ -1,0 +1,12 @@
+{
+  "eventId": "example-2",
+  "source": "game",
+  "kind": "notice",
+  "time": 1767225600000,
+  "confidence": 0.8,
+  "visibility": "public",
+  "simulated": true,
+  "payload": {
+    "text": "关卡失败"
+  }
+}

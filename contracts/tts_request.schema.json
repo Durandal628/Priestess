@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TTSRequest",
+  "type": "object",
+  "description": "Core to voice service: synthesize one segment. Phase A.",
+  "additionalProperties": false,
+  "required": [
+    "segmentId",
+    "text"
+  ],
+  "properties": {
+    "segmentId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

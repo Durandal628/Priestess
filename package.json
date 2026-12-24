@@ -1,0 +1,23 @@
+{
+  "name": "priestess-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "demo": "node core/src/main.ts demo",
+    "chat": "node core/src/main.ts chat",
+    "status": "node core/src/main.ts status",
+    "check": "tsc -p core",
+    "test": "npm run test:core && npm run test:voice && npm run test:game",
+    "test:core": "node --test \"core/tests/*.test.ts\"",
+    "test:voice": "cd services/voice && python3 -m unittest discover -s tests -t .",
+    "test:game": "cd services/game && python3 -m unittest discover -s tests -t ."
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}

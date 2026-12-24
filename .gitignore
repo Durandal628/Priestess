@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.vscode/
+.idea/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets: never commit
+.env
+.env.*
+*.key
+*.pem
+
+# Local state: memory database, audio, logs, models
+/data/
+
+node_modules/
