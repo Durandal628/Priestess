@@ -27,7 +27,9 @@
         "live_chat",
         "control_panel",
         "game",
-        "playback"
+        "playback",
+        "tool",
+        "runtime"
       ]
     },
     "kind": {
@@ -69,6 +71,16 @@
           "type": "string"
         }
       }
+    },
+    "sessionId": {
+      "type": "string",
+      "description": "Set by the entry when absent. One per run of the core.",
+      "minLength": 1
+    },
+    "receivedAt": {
+      "type": "number",
+      "description": "When the entry admitted it, in Unix milliseconds. Set by the entry when absent.",
+      "minimum": 0
     }
   }
 }

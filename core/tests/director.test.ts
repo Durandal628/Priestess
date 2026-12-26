@@ -11,7 +11,6 @@ const notice = (text = "wave 2", time = 0) => event("game", "notice", text, { ti
 const receipt = (kind: string, generation: number, segmentId: string) =>
   event("playback", kind, undefined, { payload: { generation, segmentId } });
 
-/** Commands in short form: "start 1 hello", "cancel 1 stop", "drop expired". */
 const brief = (commands: ReturnType<Director["handle"]>) =>
   commands.map((c) => {
     if (c.type === "start_reply") return `start ${c.generation} ${c.request.event.payload["text"]}`;
@@ -127,4 +126,42 @@ test("chat outside the length limits is dropped", () => {
   const d = director();
   assert.deepEqual(brief(d.handle(chat("a"), 0)), ["drop chat_length"]);
   assert.deepEqual(brief(d.handle(chat("a".repeat(201)), 0)), ["drop chat_length"]);
+});
+
+test("a tool result that arrives late gets a turn of its own, without interrupting", () => {
+  const d = director();
+  const result = (followUp: boolean) =>
+    event("tool", "task_result", undefined, { payload: { callId: "c1", name: "slow", status: "succeeded", followUp } });
+  assert.deepEqual(d.handle(result(false), 0), [], "a result handed to its own reply needs no turn");
+  d.handle(chat("first"), 0);
+  d.handle(chat("second"), 0);
+  assert.deepEqual(d.handle(result(true), 0), []);
+  const next = d.replyFinished(1, 0);
+  assert.equal(next[0]!.type === "start_reply" && next[0]!.request.event.source, "tool");
+});
+
+test("a reply that has not begun to play by the deadline is cancelled silently", () => {
+  const d = director({ startDeadlineMs: 1000 });
+  d.handle(typed("one"), 0);
+  assert.deepEqual(brief(d.tick(999)), []);
+  assert.deepEqual(brief(d.tick(1000)), ["cancel 1 expired"]);
+  assert.ok(d.idle);
+  d.handle(typed("two", 2000), 2000);
+  d.segmentQueued(2, "2-0");
+  d.handle(receipt("started", 2, "2-0"), 2100);
+  assert.deepEqual(brief(d.tick(9000)), [], "once she is audible the deadline no longer applies");
+});
+
+test("a correction interrupts like speech; other panel and machine events do not ask for a reply", () => {
+  const d = director();
+  d.handle(chat("first"), 0);
+  for (const e of [
+    event("control_panel", "take_over"), event("game", "observation"), event("game", "action_receipt"),
+    event("runtime", "segment_blocked"),
+  ]) {
+    assert.deepEqual(d.handle(e, 0), []);
+  }
+  assert.deepEqual(brief(d.handle(event("control_panel", "correct", "不是这样"), 0)), [
+    "cancel 1 user_interrupt", "start 2 不是这样",
+  ]);
 });

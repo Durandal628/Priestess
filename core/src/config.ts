@@ -1,5 +1,3 @@
-/** Typed configuration. The schema in contracts/config.schema.json documents every key. */
-
 import { readFileSync } from "node:fs";
 import { loadContract } from "./contracts.ts";
 import { validate } from "./schema.ts";
@@ -8,9 +6,12 @@ export interface DirectorConfig {
   readonly priorityUser: number;
   readonly priorityGame: number;
   readonly priorityLiveChat: number;
+  readonly priorityTool: number;
   readonly ttlUserMs: number;
   readonly ttlGameMs: number;
   readonly ttlLiveChatMs: number;
+  readonly ttlToolMs: number;
+  readonly startDeadlineMs: number;
   readonly minConfidence: number;
   readonly floorTimeoutMs: number;
   readonly maxPending: number;
@@ -25,6 +26,12 @@ export interface LLMConfig {
   readonly apiKeyEnv: string;
   readonly timeoutMs: number;
   readonly historyTurns: number;
+  readonly temperature: number;
+}
+
+export interface Rewrite {
+  readonly from: string;
+  readonly to: string;
 }
 
 export interface ExpressionConfig {
@@ -32,18 +39,54 @@ export interface ExpressionConfig {
   readonly hardMaxChars: number;
   readonly maxDelayMs: number;
   readonly blockedTerms: readonly string[];
+  readonly rewrites: readonly Rewrite[];
+}
+
+export interface SpeechConfig {
+  readonly tts: "fake" | "voice_service";
+  readonly prefetch: number;
+  readonly fakeMsPerChar: number;
+  readonly synthesisTimeoutMs: number;
+  readonly playbackGraceMs: number;
+  readonly maxGapMs: number;
+}
+
+export interface ToolsConfig {
+  readonly maxConcurrent: number;
+  readonly timeoutMs: number;
+  readonly inlineWaitMs: number;
+  readonly maxRounds: number;
+  readonly taskTimeoutMs: number;
+}
+
+export interface MemoryConfig {
+  readonly path: string;
+  readonly enabled: boolean;
+  readonly snapshotLimit: number;
+  readonly handoffReserve: number;
+  readonly consolidateIdleMs: number;
+  readonly episodeGapMs: number;
+}
+
+export interface GameConfig {
+  readonly title: string;
+  readonly maxObservationAgeMs: number;
+  readonly maxConsecutiveFailures: number;
+  readonly serviceUrl: string;
+  readonly minConfidence: number;
+  readonly pollIntervalMs: number;
 }
 
 export interface Config {
-  readonly runtime: { readonly allowSimulated: boolean; readonly tickIntervalMs: number };
+  readonly runtime: { readonly allowSimulated: boolean; readonly tickIntervalMs: number; readonly eventPort: number };
   readonly director: DirectorConfig;
   readonly llm: LLMConfig;
   readonly expression: ExpressionConfig;
-  readonly speech: { readonly tts: "fake" | "voice_service"; readonly prefetch: number; readonly fakeMsPerChar: number };
+  readonly speech: SpeechConfig;
   readonly stage: { readonly kind: "console" | "portrait" | "live2d" };
-  readonly tools: { readonly maxConcurrent: number; readonly timeoutMs: number };
-  readonly memory: { readonly path: string };
-  readonly game: { readonly title: string; readonly maxObservationAgeMs: number; readonly maxConsecutiveFailures: number };
+  readonly tools: ToolsConfig;
+  readonly memory: MemoryConfig;
+  readonly game: GameConfig;
   readonly persona: { readonly version: string };
 }
 
@@ -62,11 +105,17 @@ export function parseConfig(data: unknown): Config {
     throw new ConfigError("runtime.allowSimulated must be true while llm.provider or speech.tts is fake");
   }
   const d = config.director;
-  if (d.priorityUser <= Math.max(d.priorityGame, d.priorityLiveChat)) {
+  if (d.priorityUser <= Math.max(d.priorityGame, d.priorityLiveChat, d.priorityTool)) {
     throw new ConfigError("director.priorityUser must be the highest priority");
   }
   if (config.expression.softMaxChars > config.expression.hardMaxChars) {
     throw new ConfigError("expression.softMaxChars must not exceed hardMaxChars");
+  }
+  if (config.llm.provider !== "fake" && (!config.llm.baseUrl || !config.llm.model)) {
+    throw new ConfigError("llm.baseUrl and llm.model are needed for a real model");
+  }
+  if (config.memory.handoffReserve >= config.memory.snapshotLimit) {
+    throw new ConfigError("memory.handoffReserve must be smaller than snapshotLimit");
   }
   return config;
 }

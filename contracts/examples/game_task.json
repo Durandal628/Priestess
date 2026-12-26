@@ -1,0 +1,6 @@
+{
+  "taskId": "t1",
+  "status": "succeeded",
+  "steps": 2,
+  "detail": "finished the plan"
+}

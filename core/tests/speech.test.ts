@@ -3,15 +3,15 @@ import { test } from "node:test";
 import { sleep } from "../src/async.ts";
 import { segmentId, type Segment } from "../src/expression/segment.ts";
 import { FakePlayer, FakeTTS, type Audio, type Player, type TTSEngine } from "../src/speech/audio.ts";
-import { SpeechQueue, type Receipt } from "../src/speech/queue.ts";
+import { SpeechQueue, type Receipt, type SpeechLimits } from "../src/speech/queue.ts";
 import { RecordingStage, segment } from "./helpers.ts";
 
-function setup(parts: { tts?: TTSEngine; player?: Player } = {}) {
+function setup(parts: { tts?: TTSEngine; player?: Player; limits?: Partial<SpeechLimits> } = {}) {
   const receipts: Receipt[] = [];
   const stage = new RecordingStage();
   const queue = new SpeechQueue({
     tts: parts.tts ?? new FakeTTS(1), player: parts.player ?? new FakePlayer(), stage, prefetch: 2,
-    emit: (r) => receipts.push(r),
+    emit: (r) => receipts.push(r), ...(parts.limits ? { limits: parts.limits } : {}),
   });
   const log = () => receipts.map((r) => `${r.kind} ${segmentId(r.segment)}`);
   return { queue, stage, receipts, log };
@@ -137,4 +137,65 @@ test("close leaves nothing running", async () => {
   await queue.close();
   assert.deepEqual(log(), ["started 1-0", "interrupted 1-0"]);
   assert.equal(queue.submit(segment(2, 0, "x")), false);
+});
+
+const reasons = (receipts: Receipt[]) => receipts.map((r) => `${r.kind} ${segmentId(r.segment)} ${r.reason ?? ""}`.trim());
+
+test("a synthesis that never returns is given up, with the rest of that reply", async () => {
+  const fake = new FakeTTS(1);
+  const tts: TTSEngine = {
+    simulated: true,
+    synthesize: (text) => (text === "stuck" ? new Promise<Audio>(() => {}) : fake.synthesize(text)),
+  };
+  const { queue, stage, receipts } = setup({ tts, limits: { synthesisTimeoutMs: 20 } });
+  queue.submit(segment(1, 0, "stuck", "smile"));
+  queue.submit(segment(1, 1, "after"));
+  await queue.settled();
+  assert.equal(queue.submit(segment(1, 2, "later")), false);
+  queue.submit(segment(2, 0, "next reply"));
+  await queue.settled();
+  assert.deepEqual(reasons(receipts), [
+    "rejected 1-1 synthesis_timeout", "rejected 1-0 synthesis_timeout", "rejected 1-2 synthesis_timeout",
+    "started 2-0", "finished 2-0",
+  ]);
+  assert.deepEqual(stage.log, ["next reply"]);
+});
+
+test("playback that overruns its audio is cut", async () => {
+  const player: Player = { simulated: true, play: () => new Promise<void>(() => {}) };
+  const { queue, stage, receipts } = setup({ player, limits: { playbackGraceMs: 10 } });
+  queue.submit(segment(1, 0, "hello"));
+  await queue.settled();
+  assert.deepEqual(reasons(receipts), ["started 1-0", "interrupted 1-0 playback_timeout"]);
+  assert.deepEqual(stage.log, ["hello", "reset"]);
+});
+
+test("after too long a silence the rest of the reply is dropped instead of resumed", async () => {
+  const { queue, stage, receipts } = setup({ limits: { maxGapMs: 20 } });
+  queue.submit(segment(1, 0, "first"));
+  await queue.settled();
+  await sleep(40);
+  queue.submit(segment(1, 1, "too late"));
+  queue.submit(segment(1, 2, "also late"));
+  await queue.settled();
+  queue.submit(segment(2, 0, "new reply"));
+  await queue.settled();
+  assert.deepEqual(reasons(receipts), [
+    "started 1-0", "finished 1-0", "rejected 1-2 gap_exceeded", "rejected 1-1 gap_exceeded", "started 2-0", "finished 2-0",
+  ]);
+  assert.deepEqual(stage.log, ["first", "new reply"]);
+});
+
+test("a cue never comes before its sentence is announced, and the receipt says when sound began", async () => {
+  const order: string[] = [];
+  const stage = { act: (n: string) => order.push(`act:${n}`), caption: () => order.push("audio"), reset: () => {} };
+  const receipts: Receipt[] = [];
+  const queue = new SpeechQueue({
+    tts: new FakeTTS(1), player: new FakePlayer(), stage, prefetch: 1, clock: () => 500,
+    emit: (r) => { receipts.push(r); order.push(r.kind); },
+  });
+  queue.submit(segment(1, 0, "hello", "smile"));
+  await queue.settled();
+  assert.deepEqual(order, ["started", "act:smile", "audio", "finished"]);
+  assert.deepEqual(receipts.map((r) => r.audioStartedAt), [null, 500]);
 });

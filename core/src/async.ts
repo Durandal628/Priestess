@@ -1,6 +1,3 @@
-/** Small helpers for cancellable work. */
-
-/** Settle with `promise`, or reject as soon as `signal` aborts, even if the work ignores the signal. */
 export function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const onAbort = () => reject(signal.reason);
@@ -28,7 +25,6 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** Limits how many tasks run at once. */
 export class Slots {
   #free: number;
   #waiting: (() => void)[] = [];

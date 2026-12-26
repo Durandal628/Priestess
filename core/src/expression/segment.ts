@@ -1,5 +1,3 @@
-/** A segment is one sentence and its cues. It moves through the gate and the speech queue whole. */
-
 export type Cue = { readonly type: "act"; readonly name: string } | { readonly type: "delay"; readonly ms: number };
 export type Item = Cue | { readonly type: "text"; readonly text: string };
 
@@ -17,7 +15,6 @@ export function segmentText(segment: Segment): string {
   return segment.items.map((i) => (i.type === "text" ? i.text : "")).join("");
 }
 
-/** Cues before the first word, in order. */
 export function leadIn(segment: Segment): Cue[] {
   const lead: Cue[] = [];
   for (const item of segment.items) {
@@ -27,7 +24,6 @@ export function leadIn(segment: Segment): Cue[] {
   return lead;
 }
 
-/** Acts inside the sentence, each with its position as a fraction of the text (0 to 1). */
 export function timedActs(segment: Segment): { at: number; name: string }[] {
   const total = segmentText(segment).length;
   let seen = 0;

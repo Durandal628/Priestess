@@ -1,41 +1,34 @@
-/** What is built. A test checks that everything listed as unbuilt really refuses to start. */
-
-import { createLLM } from "./agent/llm.ts";
 import { connectLiveChat, connectOBS, connectSpeechInput, createGameServiceClient } from "./integrations.ts";
-import { createConsolidator } from "./memory/consolidation.ts";
 import { createAudioPlayer, createVoiceServiceTTS } from "./speech/audio.ts";
 import { createLive2DStage, createPortraitStage } from "./stage.ts";
 
 const BUILT = [
-  "events: single entry, validation, duplicates, simulated flag",
-  "director: floor/reply/playback, priorities, cancel by generation, expiry",
-  "agent: prompt building and streaming",
-  "tools: scheduler, schema checks, callId, TaskResult",
-  "expression: segments, ACT/DELAY cues, release gate",
-  "speech: ordered queue, interruption, receipts",
+  "events: single entry, validation, duplicates, simulated flag, session and receive time, source authority",
+  "director: floor/reply/playback, priorities, cancel by generation, request expiry, start deadline, tool follow-ups",
+  "agent: prompt layering, tool rounds in one reply, OpenAI-compatible streaming client for cloud and local models",
+  "tools: scheduler, schema checks, callId, inline and task modes, taskId, permission by source, results as events",
+  "expression: segments, ACT/DELAY cues, release gate with rewrite, rebinding and recheck",
+  "speech: ordered queue, interruption, receipts, synthesis and playback limits, gap limit",
   "persona: versioned loader (the v1 text is a draft)",
-  "memory: tables, committer, snapshots, search (not connected to the loop until C)",
-  "game (Python): control loop with pause and take-over (no game adapter until D)",
+  "memory: event log, committer with source rules and change log, snapshots by scene and audience, corrections, episode consolidation",
+  "game (core): service client and the play_game / game_control tools; event port for other processes",
+  "game (Python): task loop with ids, receipts, single executor, pause and take-over, direct control endpoint",
 ];
-const FAKE = ["LLM: fixed text", "TTS and player: silent, timed", "stage: console text"];
+const FAKE = ["LLM: fixed text unless llm.provider is cloud or local", "TTS and player: silent, timed", "stage: console text"];
 
 export const UNBUILT: readonly { phase: string; name: string; create: () => unknown }[] = [
-  { phase: "A", name: "cloud LLM client", create: () => createLLM({ provider: "cloud" }) },
   { phase: "A", name: "voice service TTS client", create: createVoiceServiceTTS },
   { phase: "A", name: "audio output", create: createAudioPlayer },
   { phase: "A", name: "microphone input", create: connectSpeechInput },
-  { phase: "after A", name: "local LLM client", create: () => createLLM({ provider: "local" }) },
   { phase: "B", name: "portrait stage", create: createPortraitStage },
   { phase: "after B", name: "Live2D stage", create: createLive2DStage },
-  { phase: "C", name: "background consolidation", create: createConsolidator },
-  { phase: "D", name: "game service client", create: createGameServiceClient },
+  { phase: "D", name: "game service client without a configured URL", create: () => createGameServiceClient("") },
   { phase: "E", name: "OBS output", create: connectOBS },
   { phase: "E", name: "live chat input", create: connectLiveChat },
 ];
-/** These live in services/ and are tested there. */
 const UNBUILT_PYTHON = [
   "[A] voice service: FastAPI app, VAD + FunASR streaming, CosyVoice TTS (candidate)",
-  "[D] game service: Arknights screen and input adapter, agent-driven proposer",
+  "[D] game service: Arknights screen and input adapter, Arknights strategy",
 ];
 
 export function report(): string {

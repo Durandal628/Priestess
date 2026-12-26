@@ -2,12 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ReleaseGate } from "../src/expression/gate.ts";
 import { SegmentParser } from "../src/expression/parser.ts";
-import { timedActs, type Segment } from "../src/expression/segment.ts";
+import { leadIn, segmentText, timedActs, type Segment } from "../src/expression/segment.ts";
 import { segment } from "./helpers.ts";
 
 const options = { acts: new Set(["neutral", "smile"]), softMaxChars: 20, hardMaxChars: 30, maxDelayMs: 3000 };
 
-/** Segments in short form: cues in angle brackets around the text. */
 function brief(segments: readonly Segment[]): string[] {
   return segments.map((s) =>
     s.items.map((i) => (i.type === "text" ? i.text : i.type === "act" ? `<${i.name}>` : `<${i.ms}>`)).join(""));
@@ -74,7 +73,7 @@ test("acts inside a sentence know their position", () => {
 test("the gate passes a segment whole or not at all", () => {
   const gate = new ReleaseGate((g) => g === 2, ["Secret", "密码"]);
   const good = segment(2, 0, "你好。", "smile");
-  assert.deepEqual(gate.check(good), { released: true, segment: good });
+  assert.deepEqual(gate.check(good), { released: true, segment: good, rewritten: false });
   assert.deepEqual(gate.check(segment(1, 0, "你好。", "smile")), { released: false, reason: "stale_generation" });
   for (const text of ["the SECRET is", "ｓｅｃｒｅｔ", "s e-c.r e t", "密 码"]) {
     assert.deepEqual(gate.check(segment(2, 0, text, "smile")), { released: false, reason: "blocked_term" }, text);
@@ -88,4 +87,24 @@ test("a cue cannot hide a blocked term by splitting it", () => {
     items: [{ type: "text", text: "密" }, { type: "act", name: "smile" }, { type: "text", text: "码" }],
   };
   assert.equal(gate.check(split).released, false);
+});
+
+test("a rewrite keeps the cues bound to the sentence, and the result is checked again", () => {
+  const gate = new ReleaseGate(() => true, ["密码"], [{ from: "该死", to: "糟糕" }, { from: "口令", to: "密码" }]);
+  const cued: Segment = {
+    generation: 1, index: 3,
+    items: [
+      { type: "act", name: "smile" }, { type: "delay", ms: 200 }, { type: "text", text: "该死，" },
+      { type: "act", name: "neutral" }, { type: "text", text: "又输了。" },
+    ],
+  };
+  const decision = gate.check(cued);
+  assert.ok(decision.released && decision.rewritten);
+  assert.equal(segmentText(decision.segment), "糟糕，又输了。");
+  assert.deepEqual(leadIn(decision.segment), [{ type: "act", name: "smile" }, { type: "delay", ms: 200 }]);
+  assert.deepEqual(timedActs(decision.segment).map((a) => a.name), ["neutral"]);
+  assert.equal(decision.segment.index, 3);
+  assert.deepEqual(gate.check(segment(1, 0, "口令是什么")), { released: false, reason: "rewrite_failed" });
+  const erase = new ReleaseGate(() => true, [], [{ from: "嗯", to: "" }]);
+  assert.deepEqual(erase.check(segment(1, 0, "嗯", "smile")), { released: false, reason: "rewrite_failed" });
 });

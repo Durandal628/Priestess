@@ -1,10 +1,3 @@
-/**
- * A strict subset of JSON Schema, used for contracts, config and tool arguments.
- *
- * A keyword outside the subset is an error when the schema is loaded, so a constraint is never
- * silently ignored. Objects must say whether they allow additional properties.
- */
-
 export type Schema = { readonly [key: string]: unknown };
 
 export class SchemaError extends Error {}
@@ -56,7 +49,6 @@ export function checkSchema(schema: unknown, path = "$"): asserts schema is Sche
   if (type === "array" && schema["items"] !== undefined) checkSchema(schema["items"], `${path}[]`);
 }
 
-/** Throws a SchemaError that names the first problem. */
 export function validate(value: unknown, schema: Schema, path = "$"): void {
   const s = schema as {
     type?: string; enum?: unknown[]; minimum?: number; maximum?: number; minLength?: number; maxLength?: number;

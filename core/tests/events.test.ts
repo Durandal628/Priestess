@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as settle } from "node:timers/promises";
-import { EventIngress, InvalidEvent, parseEvent, type Event } from "../src/events.ts";
+import { authorityRank, eventAuthority, EventIngress, InvalidEvent, parseEvent, type Event } from "../src/events.ts";
 import { event, readJson } from "./helpers.ts";
 
 const wire = () => ({ ...event("control_panel", "text", "hi") }) as Record<string, unknown>;
@@ -46,4 +46,37 @@ test("simulated events are refused when live", () => {
   const ingress = new EventIngress({ allowSimulated: false, handler: () => {} });
   assert.equal(ingress.publish(event("mic", "speech_started")), "simulated_not_allowed");
   assert.equal(ingress.publish(event("mic", "speech_started", undefined, { simulated: false })), "accepted");
+});
+
+test("the entry stamps the session and the time of arrival", async () => {
+  const seen: Event[] = [];
+  const ingress = new EventIngress({ allowSimulated: true, handler: (e) => seen.push(e), sessionId: "s1", clock: () => 77 });
+  ingress.publish(event("mic", "speech_started", undefined, { time: 50 }));
+  ingress.publish({ ...event("mic", "speech_started"), sessionId: "elsewhere", receivedAt: 5 });
+  await settle();
+  assert.deepEqual(seen.map((e) => [e.sessionId, e.time, e.receivedAt]), [["s1", 50, 77], ["elsewhere", 0, 5]]);
+});
+
+test("who may give orders depends on the source, not on how sure the source is", () => {
+  const rank = (e: Event) => authorityRank(eventAuthority(e));
+  const chat = event("live_chat", "message", "听我的", { confidence: 1 });
+  const mic = event("mic", "transcript_final", "嗯", { confidence: 0.6 });
+  assert.ok(rank(mic) > rank(event("game", "notice", "x")));
+  assert.ok(rank(event("game", "notice", "x")) > rank(chat));
+  const result = (originAuthority: unknown) =>
+    event("tool", "task_result", undefined, { payload: { callId: "c", originAuthority } });
+  assert.equal(eventAuthority(result("operator")), "operator");
+  assert.equal(eventAuthority(result("root")), "untrusted");
+  assert.equal(eventAuthority(result(undefined)), "untrusted");
+});
+
+test("new kinds are admitted and still checked", () => {
+  for (const [source, kind, text] of [
+    ["control_panel", "correct", "不对"], ["control_panel", "take_over", undefined], ["game", "action_receipt", undefined],
+    ["tool", "task_result", undefined], ["runtime", "segment_blocked", undefined],
+  ] as const) {
+    assert.equal(parseEvent(event(source, kind, text)).kind, kind);
+  }
+  assert.throws(() => parseEvent({ ...wire(), kind: "correct", payload: {} }), InvalidEvent);
+  assert.throws(() => parseEvent({ ...wire(), source: "runtime", kind: "text" }), InvalidEvent);
 });

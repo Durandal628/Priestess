@@ -1,11 +1,3 @@
-/**
- * Splits a character stream into segments and parses cues.
- *
- * Cue syntax: [ACT:name] and [DELAY:seconds]. Cues may arrive split across chunks. A malformed or
- * unknown cue is removed and recorded in `problems`; it is never spoken. A cue belongs to the text
- * that follows it. DELAY always begins a segment, because audio is synthesized a segment at a time.
- */
-
 import type { Cue, Item, Segment } from "./segment.ts";
 
 const PREFIXES = ["[ACT:", "[DELAY:"];
@@ -30,10 +22,10 @@ export class SegmentParser {
   readonly #options: ParserOptions;
   #buffer = "";
   #items: Item[] = [];
-  #run = ""; // text since the last cue
+  #run = "";
   #chars = 0;
   #speakable = false;
-  #ending = ""; // the character that may have ended the sentence
+  #ending = "";
   #index = 0;
   #out: Segment[] = [];
 
@@ -68,7 +60,7 @@ export class SegmentParser {
         if (outcome === "taken") continue;
       }
       const first = this.#buffer.charCodeAt(0);
-      if (first >= 0xd800 && first <= 0xdbff && this.#buffer.length === 1 && !final) return; // half an emoji
+      if (first >= 0xd800 && first <= 0xdbff && this.#buffer.length === 1 && !final) return;
       const char = String.fromCodePoint(this.#buffer.codePointAt(0)!);
       this.#buffer = this.#buffer.slice(char.length);
       this.#takeChar(char);
@@ -82,7 +74,7 @@ export class SegmentParser {
     const match = CUE.exec(head);
     if (!match) {
       if (!head.includes("\n") && head.length < MAX_CUE_CHARS && !final) return "wait";
-      if (!PREFIXES.some((p) => upper.startsWith(p))) return "text"; // e.g. a reply that ends in "["
+      if (!PREFIXES.some((p) => upper.startsWith(p))) return "text";
       const broken = head.split("\n", 1)[0]!;
       this.problems.push(`unterminated cue: ${broken}`);
       this.#buffer = this.#buffer.slice(broken.length);
@@ -116,7 +108,7 @@ export class SegmentParser {
         this.#append(char);
         return;
       }
-      if (this.#ending !== "." || SPACE.test(char)) this.#close(); // "3.14" does not end a sentence
+      if (this.#ending !== "." || SPACE.test(char)) this.#close();
       this.#ending = "";
     }
     if (char === "\n") return this.#close();
@@ -138,7 +130,6 @@ export class SegmentParser {
     this.#run = "";
   }
 
-  /** End the segment if it has something to say. At the end of the reply, cues alone also count. */
   #close(final = false): void {
     if (!this.#speakable && !final) return;
     this.#flushRun();

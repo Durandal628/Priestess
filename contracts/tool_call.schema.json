@@ -22,6 +22,44 @@
       "additionalProperties": true,
       "required": [],
       "properties": {}
+    },
+    "origin": {
+      "type": "object",
+      "description": "The reply and the input that led to this call.",
+      "additionalProperties": false,
+      "required": [
+        "generation",
+        "eventId",
+        "authority",
+        "visibility"
+      ],
+      "properties": {
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authority": {
+          "type": "string",
+          "enum": [
+            "untrusted",
+            "system",
+            "trusted",
+            "operator"
+          ]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "public",
+            "private",
+            "internal"
+          ]
+        }
+      }
     }
   }
 }

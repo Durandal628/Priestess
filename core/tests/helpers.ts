@@ -10,7 +10,6 @@ export function readJson(path: string): any {
   return JSON.parse(readFileSync(new URL(path, ROOT), "utf8"));
 }
 
-/** The shipped config with some values replaced. */
 export function config(changes: { [S in keyof Config]?: Partial<Config[S]> } = {}): Config {
   const data = readJson("config/runtime.json");
   for (const [section, values] of Object.entries(changes)) Object.assign(data[section], values);

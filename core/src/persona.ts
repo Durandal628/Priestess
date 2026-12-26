@@ -1,5 +1,3 @@
-/** Who she is: a baseline and examples, versioned by hand. The runtime only reads them. */
-
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadContract } from "./contracts.ts";

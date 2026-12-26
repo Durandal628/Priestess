@@ -51,7 +51,7 @@ test("a callId can never be reused", async () => {
 test("failure, timeout and cancellation are different results", async () => {
   const { scheduler, results } = setup(
     tool("fail", async () => { throw new Error("broken"); }),
-    tool("hang", () => new Promise(() => {})), // ignores its signal
+    tool("hang", () => new Promise(() => {})),
   );
   assert.equal((await scheduler.submit(call("f", "fail"))).status, "failed");
   assert.equal((await scheduler.submit(call("t", "hang"))).status, "timed_out");
@@ -81,4 +81,34 @@ test("schemas with unsupported rules are refused instead of ignored", () => {
   assert.throws(() => checkSchema({ type: "string", pattern: "x" }), SchemaError);
   assert.throws(() => checkSchema({ type: "object", properties: {} }), SchemaError);
   assert.throws(() => checkSchema({ type: "object", additionalProperties: false, required: ["a"] }), SchemaError);
+});
+
+test("a tool can demand who may start it, and says so when refused", async () => {
+  let ran = 0;
+  const guarded: Tool = { ...tool("act", async () => ++ran), requires: "trusted" };
+  const { scheduler } = setup(guarded, tool("read", async () => "ok"));
+  const origin = (authority: "untrusted" | "trusted" | "operator") =>
+    ({ generation: 1, eventId: "e", authority, visibility: "public" as const });
+  const fromChat = await scheduler.submit({ ...call("a", "act"), origin: origin("untrusted") });
+  assert.equal(fromChat.status, "rejected");
+  assert.match(fromChat.error!, /needs trusted input/);
+  assert.equal((await scheduler.submit(call("b", "act"))).status, "rejected", "no origin counts as untrusted");
+  assert.equal((await scheduler.submit({ ...call("c", "act"), origin: origin("operator") })).status, "succeeded");
+  assert.equal((await scheduler.submit({ ...call("d", "read"), origin: origin("untrusted") })).status, "succeeded");
+  assert.equal(ran, 1);
+});
+
+test("a task carries a taskId and its own time limit", async () => {
+  const results: TaskResult[] = [];
+  const long: Tool = { ...tool("long", async (_, signal) => { await sleep(60, signal); return "done"; }), mode: "task" };
+  const scheduler = new ToolScheduler([long, tool("quick", async () => 1)], {
+    maxConcurrent: 2, timeoutMs: 20, taskTimeoutMs: 500, onResult: (r) => results.push(r),
+  });
+  assert.equal(scheduler.modeOf("long"), "task");
+  const pending = scheduler.submit(call("t1", "long"));
+  assert.deepEqual(scheduler.runningIds, ["t1"]);
+  const result = await pending;
+  assert.deepEqual([result.status, result.taskId, result.output], ["succeeded", "t1", "done"]);
+  assert.equal((await scheduler.submit(call("q1", "quick"))).taskId, undefined);
+  validate(result, loadContract("task_result"));
 });

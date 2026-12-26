@@ -1,11 +1,3 @@
-/**
- * The director: fixed rules that decide when she speaks. It is not an agent and never calls an LLM.
- *
- * It is synchronous and does no I/O: an event and a time go in, commands come out. It tracks three
- * separate states, because they overlap: she can still be generating a reply while its first
- * sentence plays.
- */
-
 import type { DirectorConfig } from "./config.ts";
 import { eventText, type Event } from "./events.ts";
 
@@ -29,9 +21,11 @@ export class Director {
   #floor: Floor = "open";
   #reply: ReplyState = "idle";
   #playback: PlaybackState = "idle";
-  #generation = 0; // only ever goes up
+  #generation = 0;
   #active: number | null = null;
-  #outstanding = new Set<string>(); // segments of the active generation without a final receipt
+  #activeSince = 0;
+  #heardAnything = false;
+  #outstanding = new Set<string>();
   #pending: Request[] = [];
   #floorDeadline = 0;
 
@@ -47,11 +41,13 @@ export class Director {
     return this.#active === null && this.#pending.length === 0 && this.#floor === "open";
   }
 
+  get speaking(): boolean {
+    return this.#active !== null;
+  }
+
   isCurrent(generation: number): boolean {
     return this.#active === generation;
   }
-
-  // --- inputs ---
 
   handle(event: Event, now: number): Command[] {
     const out: Command[] = [];
@@ -61,14 +57,7 @@ export class Director {
         this.#onReceipt(event);
         break;
       case "control_panel":
-        this.#cancel(out, event.kind === "stop" ? "stop" : "user_interrupt");
-        if (event.kind === "stop") {
-          for (const r of this.#pending) out.push({ type: "drop_event", eventId: r.event.eventId, reason: "stop" });
-          this.#pending = [];
-          this.#floor = "open";
-        } else {
-          this.#request(out, event, c.priorityUser, c.ttlUserMs, now);
-        }
+        this.#onPanel(out, event, now);
         break;
       case "mic":
         this.#onMic(out, event, now);
@@ -83,14 +72,18 @@ export class Director {
         break;
       }
       case "game":
-        this.#request(out, event, c.priorityGame, c.ttlGameMs, now);
+        if (event.kind === "notice") this.#request(out, event, c.priorityGame, c.ttlGameMs, now);
+        break;
+      case "tool":
+        if (event.payload["followUp"] === true) this.#request(out, event, c.priorityTool, c.ttlToolMs, now);
+        break;
+      case "runtime":
         break;
     }
     this.#advance(out, now);
     return out;
   }
 
-  /** Apply expiry when nothing else happens. */
   tick(now: number): Command[] {
     const out: Command[] = [];
     this.#advance(out, now);
@@ -101,14 +94,26 @@ export class Director {
     if (this.isCurrent(generation)) this.#outstanding.add(segmentId);
   }
 
-  /** The LLM stream ended, normally or by error. Playback may still be running. */
   replyFinished(generation: number, now: number): Command[] {
     if (!this.isCurrent(generation)) return [];
     this.#reply = "idle";
     return this.tick(now);
   }
 
-  // --- rules ---
+  #onPanel(out: Command[], event: Event, now: number): void {
+    switch (event.kind) {
+      case "stop":
+        this.#cancel(out, "stop");
+        for (const r of this.#pending) out.push({ type: "drop_event", eventId: r.event.eventId, reason: "stop" });
+        this.#pending = [];
+        this.#floor = "open";
+        return;
+      case "text":
+      case "correct":
+        this.#cancel(out, "user_interrupt");
+        this.#request(out, event, this.#config.priorityUser, this.#config.ttlUserMs, now);
+    }
+  }
 
   #onMic(out: Command[], event: Event, now: number): void {
     const confident = event.confidence >= this.#config.minConfidence;
@@ -136,10 +141,10 @@ export class Director {
   }
 
   #onReceipt(event: Event): void {
-    // A late receipt from a cancelled generation must not touch the current one.
     if (this.#active === null || event.payload["generation"] !== this.#active) return;
     if (event.kind === "started") {
       this.#playback = "playing";
+      this.#heardAnything = true;
     } else {
       this.#outstanding.delete(String(event.payload["segmentId"]));
       this.#playback = "idle";
@@ -167,13 +172,14 @@ export class Director {
     this.#reply = "idle";
     this.#playback = "idle";
     this.#floor = "open";
+    this.#heardAnything = false;
   }
 
   #request(out: Command[], event: Event, priority: number, ttlMs: number, now: number): void {
     this.#pending.push({ event, priority, expiresAt: event.time + ttlMs });
     this.#expire(out, now);
     if (this.#pending.length > this.#config.maxPending) {
-      const victim = this.#pending.reduce((a, b) => (b.priority < a.priority ? b : a)); // ties: the oldest
+      const victim = this.#pending.reduce((a, b) => (b.priority < a.priority ? b : a));
       this.#pending = this.#pending.filter((r) => r !== victim);
       out.push({ type: "drop_event", eventId: victim.event.eventId, reason: "queue_full" });
     }
@@ -191,10 +197,15 @@ export class Director {
     this.#expire(out, now);
     if (this.#floor === "user" && now >= this.#floorDeadline) this.#floor = "open";
     if (this.#active !== null && this.#reply === "idle" && this.#outstanding.size === 0) this.#endTurn();
+    if (this.#active !== null && !this.#heardAnything && now - this.#activeSince >= this.#config.startDeadlineMs) {
+      this.#cancel(out, "expired");
+    }
     if (this.#active !== null || this.#floor !== "open" || this.#pending.length === 0) return;
-    const request = this.#pending.reduce((a, b) => (b.priority > a.priority ? b : a)); // ties: the oldest
+    const request = this.#pending.reduce((a, b) => (b.priority > a.priority ? b : a));
     this.#pending = this.#pending.filter((r) => r !== request);
     this.#active = ++this.#generation;
+    this.#activeSince = now;
+    this.#heardAnything = false;
     this.#floor = "priestess";
     this.#reply = "streaming";
     out.push({ type: "start_reply", generation: this.#active, request });

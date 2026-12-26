@@ -1,23 +1,34 @@
-/** Command line: chat, demo and status. */
-
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { createLLM } from "./agent/llm.ts";
 import { sleep } from "./async.ts";
-import { loadConfig } from "./config.ts";
+import { loadConfig, type Config } from "./config.ts";
+import { createGameServiceClient, createGameTools } from "./integrations.ts";
+import { MemoryCommitter, MemoryReader } from "./memory/store.ts";
 import { loadPersona } from "./persona.ts";
-import { Runtime } from "./runtime.ts";
+import { GET_TIME, Runtime, type RuntimeMemory } from "./runtime.ts";
+import { startEventServer, type EventServer } from "./server.ts";
 import { createAudioPlayer, createVoiceServiceTTS, FakePlayer, FakeTTS } from "./speech/audio.ts";
 import { ConsoleStage, createLive2DStage, createPortraitStage } from "./stage.ts";
 import { report } from "./status.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
-function createRuntime(verbose: boolean): Runtime {
-  const config = loadConfig(join(ROOT, "config/runtime.json"));
+function openMemory(config: Config): RuntimeMemory | undefined {
+  if (!config.memory.enabled) return undefined;
+  const path = join(ROOT, config.memory.path);
+  const committer = new MemoryCommitter(path);
+  return { committer, reader: new MemoryReader(path) };
+}
+
+function createRuntime(config: Config, verbose: boolean): Runtime {
   const fake = config.speech.tts === "fake";
   const stages = { console: () => new ConsoleStage(), portrait: createPortraitStage, live2d: createLive2DStage };
+  const game = config.game.serviceUrl
+    ? createGameTools(createGameServiceClient(config.game.serviceUrl), config.game.pollIntervalMs)
+    : [];
+  const memory = openMemory(config);
   return new Runtime({
     config,
     persona: loadPersona(join(ROOT, "persona"), config.persona.version),
@@ -25,16 +36,21 @@ function createRuntime(verbose: boolean): Runtime {
     tts: fake ? new FakeTTS(config.speech.fakeMsPerChar) : createVoiceServiceTTS(),
     player: fake ? new FakePlayer() : createAudioPlayer(),
     stage: stages[config.stage.kind](),
+    tools: [GET_TIME, ...game],
     log: verbose ? (message) => console.error(`[log] ${message}`) : () => {},
+    ...(memory ? { memory } : {}),
   });
 }
 
-async function chat(runtime: Runtime): Promise<void> {
-  console.log("Text only: fake LLM, fake TTS. A new line interrupts her. /stop silences her, /quit leaves.");
+async function chat(runtime: Runtime, config: Config): Promise<void> {
+  const mind = config.llm.provider === "fake" ? "fake LLM" : `${config.llm.provider} model ${config.llm.model}`;
+  console.log(`Text only: ${mind}, fake TTS. A new line interrupts her.`);
+  console.log("/stop silences her, /correct <text> corrects her, /quit leaves.");
   for await (const line of createInterface({ input: process.stdin })) {
     const text = line.trim();
     if (text === "/quit") return;
     if (text === "/stop") runtime.stop();
+    else if (text.startsWith("/correct ")) runtime.correct(text.slice(9).trim());
     else if (text) runtime.say(text);
   }
   await runtime.waitIdle();
@@ -62,10 +78,18 @@ const [command, ...flags] = process.argv.slice(2);
 if (command === "status") {
   console.log(report());
 } else if (command === "chat" || command === "demo") {
-  const runtime = createRuntime(flags.includes("--verbose"));
+  const config = loadConfig(join(ROOT, "config/runtime.json"));
+  const verbose = flags.includes("--verbose");
+  const runtime = createRuntime(config, verbose);
+  let server: EventServer | undefined;
   try {
-    await (command === "chat" ? chat : demo)(runtime);
+    if (config.runtime.eventPort) {
+      server = await startEventServer({ port: config.runtime.eventPort, publish: (event) => runtime.publish(event) });
+      if (verbose) console.error(`[log] events accepted on 127.0.0.1:${server.port}`);
+    }
+    await (command === "chat" ? chat(runtime, config) : demo(runtime));
   } finally {
+    await server?.close();
     await runtime.close();
   }
   process.stdin.destroy();

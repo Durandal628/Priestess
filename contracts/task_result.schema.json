@@ -38,6 +38,11 @@
     },
     "error": {
       "type": "string"
+    },
+    "taskId": {
+      "type": "string",
+      "description": "Same as callId. Present for calls that outlive the reply that made them.",
+      "minLength": 1
     }
   }
 }

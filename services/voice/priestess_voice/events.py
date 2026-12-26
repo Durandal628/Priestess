@@ -1,5 +1,3 @@
-"""Builds events for the core, in the shape of contracts/event.schema.json."""
-
 from __future__ import annotations
 
 import time

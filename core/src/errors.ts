@@ -1,4 +1,3 @@
-/** A planned part that has an interface but no implementation yet. */
 export class NotBuiltError extends Error {
   readonly part: string;
   readonly phase: string;

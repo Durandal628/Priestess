@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "GameControl",
   "type": "object",
-  "description": "Core to game service. Phase D.",
+  "description": "Sent straight to the game service by the control panel or by the core.",
   "additionalProperties": false,
   "required": [
     "command"

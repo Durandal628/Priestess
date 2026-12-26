@@ -1,30 +1,33 @@
-/** The LLM interface. Cloud and local models are interchangeable behind `LLMClient`. */
-
 import { sleep } from "../async.ts";
 import type { LLMConfig } from "../config.ts";
-import { NotBuiltError } from "../errors.ts";
 import type { Tool, ToolCall } from "../tools.ts";
+import { OpenAICompatibleLLM } from "./openai.ts";
 
-export interface Message {
-  readonly role: "user" | "assistant";
-  readonly content: string;
-}
+export type Message =
+  | { readonly role: "user"; readonly content: string }
+  | { readonly role: "assistant"; readonly content: string; readonly toolCalls?: readonly ToolCall[] }
+  | { readonly role: "tool"; readonly callId: string; readonly name: string; readonly content: string };
 
 export interface LLMRequest {
   readonly system: string;
   readonly messages: readonly Message[];
+  readonly context: string;
   readonly tools: readonly Tool[];
 }
 
 export type LLMChunk = { readonly type: "text"; readonly text: string } | { readonly type: "tool"; readonly call: ToolCall };
 
 export interface LLMClient {
-  /** Yield chunks as they arrive. Aborting must close the connection. */
+  readonly simulated: boolean;
   stream(request: LLMRequest, signal: AbortSignal): AsyncIterable<LLMChunk>;
 }
 
-/** No model: fixed text, streamed a few characters at a time. It says that it is fake. */
+export function lastUserText(messages: readonly Message[]): string {
+  return messages.findLast((m) => m.role === "user")?.content ?? "";
+}
+
 export class FakeLLM implements LLMClient {
+  readonly simulated = true;
   readonly #delayMs: number;
   #calls = 0;
 
@@ -33,11 +36,14 @@ export class FakeLLM implements LLMClient {
   }
 
   async *stream(request: LLMRequest, signal: AbortSignal): AsyncGenerator<LLMChunk> {
-    const said = request.messages.at(-1)?.content ?? "";
+    const said = lastUserText(request.messages);
+    const last = request.messages.at(-1);
     let reply = `[ACT:soft_smile]我听见了：“${said}”[DELAY:0.2]不过现在说话的是假模型，[ACT:look_away]还不是我。`;
-    if (/几点|time/i.test(said)) {
+    if (last?.role === "tool") {
+      reply = `[ACT:neutral]工具 ${last.name} 的回答是：${last.content}`;
+    } else if (/几点|time/i.test(said)) {
       yield { type: "tool", call: { callId: `fake-${++this.#calls}`, name: "get_time", arguments: {} } };
-      reply = "[ACT:thoughtful]我去看一眼时间。[DELAY:0.2]结果会在下一轮给我。";
+      reply = "[ACT:thoughtful]我去看一眼时间。";
     } else if (/长|long/i.test(said)) {
       reply = "[ACT:neutral]这是一段较长的假回复。";
       for (let n = 1; n <= 6; n++) reply += `这是第${n}句，你可以随时打断我。`;
@@ -49,11 +55,13 @@ export class FakeLLM implements LLMClient {
   }
 }
 
-/** Phase A builds `cloud`; `local` follows with the same interface. */
-export function createLLM(config: Pick<LLMConfig, "provider">): LLMClient {
-  switch (config.provider) {
-    case "fake": return new FakeLLM();
-    case "cloud": throw new NotBuiltError("cloud LLM client", "A");
-    case "local": throw new NotBuiltError("local LLM client", "after A");
+export function createLLM(config: LLMConfig, env: NodeJS.ProcessEnv = process.env): LLMClient {
+  if (config.provider === "fake") return new FakeLLM();
+  const apiKey = env[config.apiKeyEnv] ?? "";
+  if (config.provider === "cloud" && !apiKey) {
+    throw new Error(`set the environment variable ${config.apiKeyEnv} to use the cloud model`);
   }
+  return new OpenAICompatibleLLM({
+    baseUrl: config.baseUrl, model: config.model, apiKey, temperature: config.temperature,
+  });
 }
