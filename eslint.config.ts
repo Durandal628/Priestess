@@ -33,6 +33,11 @@ export default defineConfig({
     '.agents/**',
     '.github/**',
     'CLAUDE.md', // Skip the symbolic link
+    'packages/priestess-*/**',
+    'characters/**',
+    'services/priestess-ml/**',
+    'integrations/arknights-world/**',
+    'docs/priestess/**',
   ],
 }, {
   name: 'airi/slop',

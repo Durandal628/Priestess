@@ -1,0 +1,12 @@
+{
+  "eventId": "example-1",
+  "source": "mic",
+  "kind": "transcript_final",
+  "time": 1767225600000,
+  "confidence": 0.92,
+  "visibility": "private",
+  "simulated": true,
+  "payload": {
+    "text": "晚上好"
+  }
+}

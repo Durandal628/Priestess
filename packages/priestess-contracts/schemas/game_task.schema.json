@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GameTask",
+  "type": "object",
+  "description": "State of a task in the game service. taskId is chosen by the caller.",
+  "additionalProperties": false,
+  "required": [
+    "taskId",
+    "status",
+    "steps",
+    "detail"
+  ],
+  "properties": {
+    "taskId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "running",
+        "succeeded",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "steps": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "detail": {
+      "type": "string"
+    }
+  }
+}

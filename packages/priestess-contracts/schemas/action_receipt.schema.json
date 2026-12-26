@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ActionReceipt",
+  "type": "object",
+  "description": "Payload of a game event of kind action_receipt. One action moves requested, accepted, executed, then verified or failed.",
+  "additionalProperties": false,
+  "required": [
+    "actionId",
+    "frameId",
+    "name",
+    "status",
+    "taskId",
+    "detail"
+  ],
+  "properties": {
+    "actionId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An id is executed at most once."
+    },
+    "frameId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The observation the action was planned on."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "accepted",
+        "executed",
+        "verified",
+        "failed"
+      ]
+    },
+    "taskId": {
+      "description": "The task it belongs to, or null."
+    },
+    "detail": {
+      "type": "string"
+    }
+  }
+}

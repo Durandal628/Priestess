@@ -1,0 +1,133 @@
+{
+  "$schema": "../../priestess-contracts/schemas/config.schema.json",
+  "runtime": {
+    "allowSimulated": true,
+    "tickIntervalMs": 250,
+    "eventPort": 0
+  },
+  "director": {
+    "priorityUser": 80,
+    "priorityGame": 50,
+    "priorityLiveChat": 20,
+    "ttlUserMs": 60000,
+    "ttlGameMs": 10000,
+    "ttlLiveChatMs": 30000,
+    "minConfidence": 0.5,
+    "floorTimeoutMs": 15000,
+    "maxPending": 20,
+    "chatMinChars": 2,
+    "chatMaxChars": 200,
+    "priorityTool": 60,
+    "ttlToolMs": 30000,
+    "startDeadlineMs": 8000
+  },
+  "llm": {
+    "provider": "fake",
+    "model": "",
+    "baseUrl": "",
+    "apiKeyEnv": "PRIESTESS_LLM_API_KEY",
+    "timeoutMs": 60000,
+    "historyTurns": 12,
+    "temperature": 0.8
+  },
+  "expression": {
+    "softMaxChars": 60,
+    "hardMaxChars": 120,
+    "maxDelayMs": 3000,
+    "blockedTerms": [],
+    "rewrites": []
+  },
+  "speech": {
+    "tts": "fake",
+    "asr": "none",
+    "serviceUrl": "",
+    "prefetch": 2,
+    "fakeMsPerChar": 30,
+    "synthesisTimeoutMs": 8000,
+    "playbackGraceMs": 2000,
+    "maxGapMs": 6000,
+    "recognitionTimeoutMs": 15000
+  },
+  "stage": {
+    "kind": "console",
+    "origin": "http://127.0.0.1:5173",
+    "settleMs": 1500,
+    "acts": [
+      {
+        "act": "neutral",
+        "emotion": "neutral",
+        "pose": {}
+      },
+      {
+        "act": "soft_smile",
+        "emotion": "happy",
+        "pose": {
+          "mouthForm": 0.9,
+          "eyeSquint": 0.25,
+          "headZ": 0.1
+        }
+      },
+      {
+        "act": "thoughtful",
+        "emotion": "think",
+        "pose": {
+          "headZ": 0.3,
+          "headY": 0.15,
+          "eyeX": 0.5,
+          "eyeY": 0.5
+        }
+      },
+      {
+        "act": "look_away",
+        "emotion": "awkward",
+        "pose": {
+          "headX": -0.45,
+          "eyeX": -0.8
+        }
+      },
+      {
+        "act": "look_down",
+        "emotion": "sad",
+        "pose": {
+          "headY": -0.5,
+          "eyeY": -0.8
+        }
+      },
+      {
+        "act": "serious",
+        "emotion": "neutral",
+        "pose": {
+          "mouthForm": -0.5,
+          "headY": -0.12,
+          "eyeSquint": 0.15
+        }
+      }
+    ]
+  },
+  "tools": {
+    "maxConcurrent": 4,
+    "timeoutMs": 20000,
+    "inlineWaitMs": 1500,
+    "maxRounds": 3,
+    "taskTimeoutMs": 1800000
+  },
+  "memory": {
+    "path": "data/memory.db",
+    "enabled": false,
+    "snapshotLimit": 20,
+    "handoffReserve": 5,
+    "consolidateIdleMs": 30000,
+    "episodeGapMs": 300000
+  },
+  "game": {
+    "title": "Arknights",
+    "maxObservationAgeMs": 2000,
+    "maxConsecutiveFailures": 3,
+    "serviceUrl": "",
+    "minConfidence": 0.6,
+    "pollIntervalMs": 500
+  },
+  "persona": {
+    "version": "v1"
+  }
+}

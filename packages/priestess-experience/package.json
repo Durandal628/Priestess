@@ -1,0 +1,21 @@
+{
+  "name": "@priestess/experience",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Priestess: the single event entry and the memory store (events, episodes, state commits, snapshots).",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/*.test.ts\""
+  },
+  "dependencies": {
+    "@priestess/contracts": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

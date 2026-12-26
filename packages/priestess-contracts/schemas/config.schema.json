@@ -1,0 +1,562 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Runtime configuration",
+  "type": "object",
+  "description": "config/runtime.json. Every key is required; unknown keys are errors.",
+  "additionalProperties": false,
+  "required": [
+    "runtime",
+    "director",
+    "llm",
+    "expression",
+    "speech",
+    "stage",
+    "tools",
+    "memory",
+    "game",
+    "persona"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowSimulated",
+        "tickIntervalMs",
+        "eventPort"
+      ],
+      "properties": {
+        "allowSimulated": {
+          "type": "boolean",
+          "description": "Must be true while the LLM or TTS is fake. Set false when live."
+        },
+        "tickIntervalMs": {
+          "type": "integer",
+          "description": "How often expiry is checked when nothing happens.",
+          "minimum": 1
+        },
+        "eventPort": {
+          "type": "integer",
+          "description": "Port on 127.0.0.1 where other processes post events. 0: closed.",
+          "minimum": 0,
+          "maximum": 65535
+        }
+      }
+    },
+    "director": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priorityUser",
+        "priorityGame",
+        "priorityLiveChat",
+        "ttlUserMs",
+        "ttlGameMs",
+        "ttlLiveChatMs",
+        "minConfidence",
+        "floorTimeoutMs",
+        "maxPending",
+        "chatMinChars",
+        "chatMaxChars",
+        "priorityTool",
+        "ttlToolMs",
+        "startDeadlineMs"
+      ],
+      "properties": {
+        "priorityUser": {
+          "type": "integer",
+          "description": "Mic and typed text. Only these and stop interrupt her."
+        },
+        "priorityGame": {
+          "type": "integer"
+        },
+        "priorityLiveChat": {
+          "type": "integer"
+        },
+        "ttlUserMs": {
+          "type": "integer",
+          "description": "A request older than this is dropped, not answered late.",
+          "minimum": 1
+        },
+        "ttlGameMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ttlLiveChatMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minConfidence": {
+          "type": "number",
+          "description": "Mic events below this are ignored.",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "floorTimeoutMs": {
+          "type": "integer",
+          "description": "Give the floor back if a transcript never arrives.",
+          "minimum": 1
+        },
+        "maxPending": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "chatMinChars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "chatMaxChars": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "priorityTool": {
+          "type": "integer",
+          "description": "A tool result that arrives after its reply ended."
+        },
+        "ttlToolMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startDeadlineMs": {
+          "type": "integer",
+          "description": "A reply that has not begun to play this long after it started is cancelled silently.",
+          "minimum": 1
+        }
+      }
+    },
+    "llm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "model",
+        "baseUrl",
+        "apiKeyEnv",
+        "timeoutMs",
+        "historyTurns",
+        "temperature"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "cloud and local both speak the OpenAI-compatible chat completions protocol; local needs no key.",
+          "enum": [
+            "fake",
+            "cloud",
+            "local"
+          ]
+        },
+        "model": {
+          "type": "string"
+        },
+        "baseUrl": {
+          "type": "string"
+        },
+        "apiKeyEnv": {
+          "type": "string",
+          "description": "NAME of the environment variable that holds the key. Never the key."
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "historyTurns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        }
+      }
+    },
+    "expression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "softMaxChars",
+        "hardMaxChars",
+        "maxDelayMs",
+        "blockedTerms",
+        "rewrites"
+      ],
+      "properties": {
+        "softMaxChars": {
+          "type": "integer",
+          "description": "After this, a comma may end a segment.",
+          "minimum": 1
+        },
+        "hardMaxChars": {
+          "type": "integer",
+          "description": "After this, any character may.",
+          "minimum": 1
+        },
+        "maxDelayMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blockedTerms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "rewrites": {
+          "type": "array",
+          "description": "Wording replaced before release. The result is checked again.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "minLength": 1
+              },
+              "to": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "speech": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tts",
+        "asr",
+        "serviceUrl",
+        "prefetch",
+        "fakeMsPerChar",
+        "synthesisTimeoutMs",
+        "playbackGraceMs",
+        "maxGapMs",
+        "recognitionTimeoutMs"
+      ],
+      "properties": {
+        "tts": {
+          "type": "string",
+          "description": "fake is silent and timed. voice_service asks the voice service at serviceUrl for audio.",
+          "enum": [
+            "fake",
+            "voice_service"
+          ]
+        },
+        "asr": {
+          "type": "string",
+          "description": "none: speech from the stage microphone is not recognized. voice_service asks the voice service at serviceUrl for the text.",
+          "enum": [
+            "none",
+            "voice_service"
+          ]
+        },
+        "serviceUrl": {
+          "type": "string",
+          "description": "Base URL of the voice service, such as http://127.0.0.1:8765. Needed when tts or asr is voice_service."
+        },
+        "prefetch": {
+          "type": "integer",
+          "description": "Segments synthesized at once.",
+          "minimum": 1
+        },
+        "fakeMsPerChar": {
+          "type": "number",
+          "minimum": 0
+        },
+        "synthesisTimeoutMs": {
+          "type": "integer",
+          "description": "A segment whose audio is not ready in this time is rejected.",
+          "minimum": 1
+        },
+        "playbackGraceMs": {
+          "type": "integer",
+          "description": "Playback may run this much longer than the audio before it is cut.",
+          "minimum": 0
+        },
+        "maxGapMs": {
+          "type": "integer",
+          "description": "If the next sentence is not ready this long after the last one ended, the rest of the reply is dropped.",
+          "minimum": 1
+        },
+        "recognitionTimeoutMs": {
+          "type": "integer",
+          "description": "An utterance whose text is not ready in this time is dropped.",
+          "minimum": 1
+        }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "origin",
+        "settleMs",
+        "acts"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "console prints. airi sends audio, captions and acts to the AIRI stage page, which needs runtime.eventPort.",
+          "enum": [
+            "console",
+            "airi"
+          ]
+        },
+        "origin": {
+          "type": "string",
+          "description": "Address of the AIRI stage page, such as http://127.0.0.1:5173. Only this page may use the stage routes."
+        },
+        "settleMs": {
+          "type": "integer",
+          "description": "How long after the last sentence the avatar keeps its pose before it returns to neutral.",
+          "minimum": 0
+        },
+        "acts": {
+          "type": "array",
+          "description": "What each act of the persona looks like on the stage. An act without an entry is not shown.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "act",
+              "emotion",
+              "pose"
+            ],
+            "properties": {
+              "act": {
+                "type": "string",
+                "minLength": 1
+              },
+              "emotion": {
+                "type": "string",
+                "description": "AIRI emotion, used by avatars that have emotion motions, expressions or images.",
+                "enum": [
+                  "neutral",
+                  "happy",
+                  "sad",
+                  "angry",
+                  "think",
+                  "surprised",
+                  "awkward",
+                  "question",
+                  "curious"
+                ]
+              },
+              "pose": {
+                "type": "object",
+                "description": "Live2D pose held while the act lasts. Left out parts stay neutral.",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "eyeX": {
+                    "type": "number",
+                    "description": "Eyes: -1 left, 1 right.",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "eyeY": {
+                    "type": "number",
+                    "description": "Eyes: -1 down, 1 up.",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "eyeSquint": {
+                    "type": "number",
+                    "description": "0 open, 1 closed.",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "headX": {
+                    "type": "number",
+                    "description": "Head turn: -1 left, 1 right.",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "headY": {
+                    "type": "number",
+                    "description": "Head: -1 down, 1 up.",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "headZ": {
+                    "type": "number",
+                    "description": "Head tilt.",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "bodyX": {
+                    "type": "number",
+                    "description": "Body turn.",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "bodyY": {
+                    "type": "number",
+                    "description": "Body lean.",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "bodyZ": {
+                    "type": "number",
+                    "description": "Body tilt.",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "mouthForm": {
+                    "type": "number",
+                    "description": "-1 frown, 1 smile.",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxConcurrent",
+        "timeoutMs",
+        "inlineWaitMs",
+        "maxRounds",
+        "taskTimeoutMs"
+      ],
+      "properties": {
+        "maxConcurrent": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inlineWaitMs": {
+          "type": "integer",
+          "description": "How long a reply waits for a tool before going on without it.",
+          "minimum": 0
+        },
+        "maxRounds": {
+          "type": "integer",
+          "description": "Tool rounds in one reply.",
+          "minimum": 1
+        },
+        "taskTimeoutMs": {
+          "type": "integer",
+          "description": "Time limit for tools that run as tasks.",
+          "minimum": 1
+        }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "enabled",
+        "snapshotLimit",
+        "handoffReserve",
+        "consolidateIdleMs",
+        "episodeGapMs"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "The SQLite file. Opened when memory.enabled is true.",
+          "minLength": 1
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Log events and give her a snapshot of memory."
+        },
+        "snapshotLimit": {
+          "type": "integer",
+          "description": "Records of each kind in a snapshot.",
+          "minimum": 1
+        },
+        "handoffReserve": {
+          "type": "integer",
+          "description": "Records kept free in the snapshot for open commitments.",
+          "minimum": 0
+        },
+        "consolidateIdleMs": {
+          "type": "integer",
+          "description": "Quiet time before the background pass runs.",
+          "minimum": 1
+        },
+        "episodeGapMs": {
+          "type": "integer",
+          "description": "Silence that ends an episode.",
+          "minimum": 1
+        }
+      }
+    },
+    "game": {
+      "type": "object",
+      "description": "Read by the game service in phase D.",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "maxObservationAgeMs",
+        "maxConsecutiveFailures",
+        "serviceUrl",
+        "minConfidence",
+        "pollIntervalMs"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "maxObservationAgeMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxConsecutiveFailures": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "serviceUrl": {
+          "type": "string",
+          "description": "Where the game service listens. Empty: no game tool."
+        },
+        "minConfidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "pollIntervalMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "A folder under persona/. Changed by hand only.",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

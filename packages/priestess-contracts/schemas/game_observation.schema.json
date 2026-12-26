@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GameObservation",
+  "type": "object",
+  "description": "Payload of a game event of kind observation. Sent when the scene changes.",
+  "additionalProperties": false,
+  "required": [
+    "runId",
+    "frameId",
+    "phase"
+  ],
+  "properties": {
+    "runId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frameId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "phase": {
+      "type": "string"
+    }
+  }
+}

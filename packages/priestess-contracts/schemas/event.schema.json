@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Event",
+  "type": "object",
+  "description": "Everything that enters the runtime, from any process.",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "source",
+    "kind",
+    "time",
+    "confidence",
+    "visibility",
+    "simulated",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "description": "Unique. A repeated id is ignored.",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "mic",
+        "live_chat",
+        "control_panel",
+        "game",
+        "playback",
+        "tool",
+        "runtime"
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "description": "Allowed kinds depend on the source; see core/src/events.ts.",
+      "minLength": 1
+    },
+    "time": {
+      "type": "number",
+      "description": "When it happened, in Unix milliseconds.",
+      "minimum": 0
+    },
+    "confidence": {
+      "type": "number",
+      "description": "How sure the source is, e.g. speech recognition.",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "visibility": {
+      "type": "string",
+      "description": "public: may be said on stream. private: between her and the user. internal: machinery.",
+      "enum": [
+        "public",
+        "private",
+        "internal"
+      ]
+    },
+    "simulated": {
+      "type": "boolean",
+      "description": "True for fakes, replays and tests. Never evidence for real memory."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Text kinds need `text`.",
+      "additionalProperties": true,
+      "required": [],
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "sessionId": {
+      "type": "string",
+      "description": "Set by the entry when absent. One per run of the core.",
+      "minLength": 1
+    },
+    "receivedAt": {
+      "type": "number",
+      "description": "When the entry admitted it, in Unix milliseconds. Set by the entry when absent.",
+      "minimum": 0
+    }
+  }
+}

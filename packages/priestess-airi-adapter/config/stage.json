@@ -1,0 +1,13 @@
+{
+  "runtime": {
+    "eventPort": 8770
+  },
+  "speech": {
+    "tts": "voice_service",
+    "asr": "voice_service",
+    "serviceUrl": "http://127.0.0.1:8765"
+  },
+  "stage": {
+    "kind": "airi"
+  }
+}

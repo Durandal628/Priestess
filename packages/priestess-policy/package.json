@@ -1,0 +1,22 @@
+{
+  "name": "@priestess/policy",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Priestess: the conversation director and the tool scheduler (priorities, permissions, limits).",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/*.test.ts\""
+  },
+  "dependencies": {
+    "@priestess/contracts": "workspace:^",
+    "@priestess/experience": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}
