@@ -67,9 +67,9 @@ class Spring {
 const HEAD_STIFFNESS = 4.5;
 const FACE_STIFFNESS = 8;
 const GESTURE_STIFFNESS = 16;
-const MOUTH_STIFFNESS = 30;
+const MOUTH_STIFFNESS = 17;
 const BLINK_MS = 260;
-const SYLLABLE_MS = 170;
+const SYLLABLE_MS = 200;
 const MAX_STEP_S = 1 / 60;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -187,7 +187,7 @@ export class Motion {
   #mouthTarget(now: number, speaking: boolean): number {
     if (!speaking) return 0;
     if (now >= this.#syllableUntil) {
-      this.#syllable = this.#syllable > 0.35 ? this.#between(0, 0.25) : this.#between(0.45, 1);
+      this.#syllable = this.#syllable > 0.45 ? this.#between(0.12, 0.35) : this.#between(0.55, 0.95);
       this.#syllableUntil = now + SYLLABLE_MS * this.#between(0.7, 1.3);
     }
     return this.#syllable;

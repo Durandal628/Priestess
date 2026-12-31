@@ -6,7 +6,7 @@ import type { Stage } from "./stage.ts";
 const PLUGIN = { pluginName: "Priestess Runtime", pluginDeveloper: "Priestess" };
 const FRAME_MS = 1000 / 60;
 const RETRY_MS = 3000;
-const REPLY_TIMEOUT_MS = 5000;
+const REPLY_TIMEOUT_MS = 15_000;
 const MAX_BUFFERED_BYTES = 64 * 1024;
 
 /** VTube Studio's own tracking inputs, so its automatic model setup maps them without any manual work. */
