@@ -9,6 +9,8 @@
   "scripts": {
     "demo": "node core/src/main.ts demo",
     "chat": "node core/src/main.ts chat",
+    "live": "node core/src/main.ts chat --config config/live.json",
+    "voice": "node core/src/main.ts voice --config config/live.json",
     "pose": "node core/src/main.ts pose",
     "status": "node core/src/main.ts status",
     "check": "tsc -p core",

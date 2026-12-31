@@ -3,8 +3,11 @@ import { NotBuiltError } from "./errors.ts";
 export interface Stage {
   act(name: string): void;
 
-  /** Called as the audio starts; `durationMs` is how long she will be speaking. */
-  caption(text: string, durationMs: number): void;
+  /**
+   * Called as the audio starts; `durationMs` is how long she will be speaking. `loudness` is how loud she is, 0..1,
+   * every LOUDNESS_STEP_MS; it is absent when there is no real audio.
+   */
+  caption(text: string, durationMs: number, loudness?: readonly number[]): void;
 
   reset(): void;
 

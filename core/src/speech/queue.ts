@@ -1,7 +1,7 @@
 import { abortable, sleep, Slots } from "../async.ts";
 import { leadIn, segmentText, timedActs, type Segment } from "../expression/segment.ts";
 import type { Stage } from "../stage.ts";
-import type { Audio, Player, TTSEngine } from "./audio.ts";
+import { loudness, type Audio, type Player, type TTSEngine } from "./audio.ts";
 
 export interface Receipt {
   readonly kind: "started" | "finished" | "interrupted" | "rejected";
@@ -198,7 +198,7 @@ export class SpeechQueue {
       else this.#stage.act(cue.name);
     }
     if (!audio) return;
-    this.#stage.caption(segmentText(segment), audio.durationMs);
+    this.#stage.caption(segmentText(segment), audio.durationMs, loudness(audio));
     job.durationMs = audio.durationMs;
     job.audioStartedAt = performance.now();
     job.audioClockAt = this.#clock();

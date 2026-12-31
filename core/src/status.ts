@@ -1,5 +1,5 @@
 import { connectLiveChat, connectOBS, connectSpeechInput, createGameServiceClient } from "./integrations.ts";
-import { createAudioPlayer, createVoiceServiceTTS } from "./speech/audio.ts";
+import { createVoiceServiceTTS } from "./speech/audio.ts";
 import { createPortraitStage } from "./stage.ts";
 
 const BUILT = [
@@ -9,17 +9,17 @@ const BUILT = [
   "tools: scheduler, schema checks, callId, inline and task modes, taskId, permission by source, results as events",
   "expression: segments, ACT/DELAY cues, release gate with rewrite, rebinding and recheck",
   "speech: ordered queue, interruption, receipts, synthesis and playback limits, gap limit",
-  "stage: continuous motion for the Live2D model open in VTube Studio (the mouth moves, but not to real audio yet)",
+  "voice: CosyVoice on Alibaba Cloud, or any OpenAI-compatible speech server; plays on Windows",
+  "stage: continuous motion for the Live2D model open in VTube Studio; the mouth follows the loudness of her voice",
   "persona: versioned loader (the v1 text is a draft)",
   "memory: event log, committer with source rules and change log, snapshots by scene and audience, corrections, episode consolidation",
   "game (core): service client and the play_game / game_control tools; event port for other processes",
   "game (Python): task loop with ids, receipts, single executor, pause and take-over, direct control endpoint",
 ];
-const FAKE = ["LLM: fixed text unless llm.provider is cloud or local", "TTS and player: silent, timed", "stage: console text unless stage.kind is live2d"];
+const FAKE = ["LLM: fixed text unless llm.provider is cloud or local", "TTS and player: silent and timed while speech.tts is fake", "stage: console text unless stage.kind is live2d"];
 
 export const UNBUILT: readonly { phase: string; name: string; create: () => unknown }[] = [
   { phase: "A", name: "voice service TTS client", create: createVoiceServiceTTS },
-  { phase: "A", name: "audio output", create: createAudioPlayer },
   { phase: "A", name: "microphone input", create: connectSpeechInput },
   { phase: "B", name: "portrait stage", create: createPortraitStage },
   { phase: "D", name: "game service client without a configured URL", create: () => createGameServiceClient("") },
@@ -27,7 +27,7 @@ export const UNBUILT: readonly { phase: string; name: string; create: () => unkn
   { phase: "E", name: "live chat input", create: connectLiveChat },
 ];
 const UNBUILT_PYTHON = [
-  "[A] voice service: FastAPI app, VAD + FunASR streaming, CosyVoice TTS (candidate)",
+  "[A] voice service: FastAPI app, VAD + FunASR streaming, TTS (CosyVoice is a candidate)",
   "[D] game service: Arknights screen and input adapter, Arknights strategy",
 ];
 

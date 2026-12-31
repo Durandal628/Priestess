@@ -3,9 +3,9 @@
 The runtime for Priestess, following architecture v3.2. She is the Arknights character herself: not PRTS, and not
 a generic streamer. She talks, remembers, and will play Arknights on her own while you can pause or take over.
 
-**Today this is a text loop with a fake TTS.** The rules are real and tested, memory and tools are in the loop, and
-a real model can be plugged in. Her voice, your microphone and the Arknights adapter are not built
-yet. `npm run status` lists exactly what is missing.
+**You type, and she answers aloud and moves.** The rules are real and tested, memory and tools are in the loop. The
+default config is a silent rehearsal with a fake model; `config/live.json` uses a real model and a real voice. Your
+microphone and the Arknights adapter are not built yet. `npm run status` lists exactly what is missing.
 
 It is its own Node runtime, not a fork of AIRI. v3.2 still draws an AIRI runtime; that drawing is out of date.
 
@@ -16,6 +16,8 @@ Needs Node.js 24 or newer and Python 3.11 or newer. The core has no runtime depe
 ```bash
 npm run demo      # scripted: a reply, a tool call, an interruption
 npm run chat      # type to her; a new line interrupts, /stop silences, /correct <text> corrects, /quit leaves
+npm run live      # chat with config/live.json: a real model, a real voice, her Live2D model
+npm run voice     # one spoken sentence, to check the key, the speakers and her mouth
 npm run pose      # move her Live2D model by hand: type an act's name, or text for her to mouth
 npm run status    # built, fake, not implemented
 npm test          # all tests, TypeScript and Python
@@ -34,7 +36,36 @@ and including `/v1`) and `llm.model`. Put the key in the environment variable na
 PRIESTESS_LLM_API_KEY=... npm run chat
 ```
 
-The TTS stays fake until phase A, so `runtime.allowSimulated` stays true.
+`llm.extraBody` holds switches only one provider knows. `config/live.json` turns DeepSeek's thinking off with it,
+because she would otherwise pause before every reply.
+
+### Her voice
+
+`speech.tts` chooses who speaks, and `speech.voice` says where that is and which voice to use:
+
+| `speech.tts` | What it is |
+|---|---|
+| `fake` | silent, timed |
+| `bailian` | CosyVoice on Alibaba Cloud Model Studio |
+| `openai` | any server with an OpenAI-compatible `/audio/speech` that returns 16-bit mono WAV, including one on your machine |
+
+Sound is played on Windows only, through the default output device. Her mouth follows how loud she is.
+
+### Live, with Alibaba Cloud
+
+`config/live.json` needs one key for both the model and the voice. Put it in a file named `.env` in this folder, which
+git ignores, then run `npm run voice` and, once you hear her, `npm run live`:
+
+```
+DASHSCOPE_API_KEY=your key
+```
+
+A key belongs to one region. For a Singapore key, replace `dashscope.aliyuncs.com` with `dashscope-intl.aliyuncs.com`
+in both addresses.
+
+To move to your own models, copy the file, set `llm.provider` to `local` with your server's `baseUrl` and `model`
+(and remove `extraBody` if the server refuses it), set `speech.tts` to `openai` with your voice server's address, and
+pass the copy with `--config`.
 
 ### Her body
 
@@ -43,7 +74,7 @@ the first time, click Allow there. Her `[ACT:name]` cues then move the model whi
 
 Nothing is a clip. `motion.ts` adds a posture, a slow wander, gestures, blinks and the mouth together 60 times a
 second, and springs carry her from wherever she is, so any cue may arrive at any moment without a jump. If VTube Studio
-is closed she carries on, and reconnects when it is back. Until she has a voice the mouth makes up its syllables.
+is closed she carries on, and reconnects when it is back. With a fake voice the mouth makes up its syllables.
 
 New acts go in `motion.ts`, and into the persona's `acts` once she may use them. `nod`, `shake_head` and `tilt_head`
 exist but are not in persona v1.
@@ -90,7 +121,7 @@ docs/architecture.md  the rules, and the choices made where v3.2 left room
 
 | Phase | Still to build | Already there |
 |---|---|---|
-| A | Voice service (FastAPI, VAD + FunASR, TTS; CosyVoice is a candidate), microphone, audio output | Real model client, tool rounds, cancel loop, time limits on speech |
+| A | Voice service (FastAPI, VAD + FunASR, TTS; CosyVoice is a candidate), microphone | Real model client, tool rounds, cancel loop, time limits on speech, voices over HTTP, playback on Windows |
 | B | Persona text and acting, portrait stage | Cue parsing, rewrite gate, Live2D stage through VTube Studio; persona v1 is a draft |
 | C | A model-written summarizer, beliefs and tendencies drawn from episodes | Event log, snapshots, corrections, episode consolidation, source rules |
 | D | Arknights screen and input adapter, Arknights strategy | Task loop, ids and receipts, control endpoint, `play_game` tool |

@@ -27,6 +27,7 @@ export interface LLMConfig {
   readonly timeoutMs: number;
   readonly historyTurns: number;
   readonly temperature: number;
+  readonly extraBody?: Readonly<Record<string, unknown>>;
 }
 
 export interface Rewrite {
@@ -42,8 +43,17 @@ export interface ExpressionConfig {
   readonly rewrites: readonly Rewrite[];
 }
 
+export interface VoiceConfig {
+  readonly url: string;
+  readonly model: string;
+  readonly name: string;
+  readonly apiKeyEnv: string;
+  readonly sampleRate: number;
+}
+
 export interface SpeechConfig {
-  readonly tts: "fake" | "voice_service";
+  readonly tts: "fake" | "bailian" | "openai" | "voice_service";
+  readonly voice?: VoiceConfig;
   readonly prefetch: number;
   readonly fakeMsPerChar: number;
   readonly synthesisTimeoutMs: number;
@@ -113,6 +123,9 @@ export function parseConfig(data: unknown): Config {
   }
   if (config.llm.provider !== "fake" && (!config.llm.baseUrl || !config.llm.model)) {
     throw new ConfigError("llm.baseUrl and llm.model are needed for a real model");
+  }
+  if ((config.speech.tts === "bailian" || config.speech.tts === "openai") && !config.speech.voice) {
+    throw new ConfigError("speech.voice is needed for a real voice");
   }
   if (config.memory.handoffReserve >= config.memory.snapshotLimit) {
     throw new ConfigError("memory.handoffReserve must be smaller than snapshotLimit");

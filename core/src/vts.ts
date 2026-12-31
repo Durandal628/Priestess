@@ -63,9 +63,9 @@ export class VTubeStudioStage implements Stage {
     this.#write(this.#motion.act(name) ? `    (${name})` : `    (no movement for ${name})`);
   }
 
-  caption(text: string, durationMs: number): void {
+  caption(text: string, durationMs: number, loudness?: readonly number[]): void {
     this.#write(`Priestess: ${text}`);
-    this.#motion.speak(durationMs);
+    this.#motion.speak(durationMs, loudness);
   }
 
   reset(): void {

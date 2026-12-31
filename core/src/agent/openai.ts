@@ -32,7 +32,9 @@ function toWire(message: Message): WireMessage {
   };
 }
 
-export function buildBody(request: LLMRequest, model: string, temperature: number): Record<string, unknown> {
+export function buildBody(
+  request: LLMRequest, model: string, temperature: number, extra: Readonly<Record<string, unknown>> = {},
+): Record<string, unknown> {
   const lastUser = request.messages.findLastIndex((m) => m.role === "user");
   const messages: WireMessage[] = [{ role: "system", content: request.system }];
   request.messages.forEach((message, index) => {
@@ -40,6 +42,7 @@ export function buildBody(request: LLMRequest, model: string, temperature: numbe
     messages.push(toWire(message));
   });
   return {
+    ...extra,
     model,
     temperature,
     stream: true,
@@ -68,12 +71,16 @@ export class OpenAICompatibleLLM implements LLMClient {
   readonly #model: string;
   readonly #apiKey: string;
   readonly #temperature: number;
+  readonly #extraBody: Readonly<Record<string, unknown>>;
 
-  constructor(options: { baseUrl: string; model: string; apiKey: string; temperature: number }) {
+  constructor(options: {
+    baseUrl: string; model: string; apiKey: string; temperature: number; extraBody?: Readonly<Record<string, unknown>>;
+  }) {
     this.#url = `${options.baseUrl.replace(/\/+$/, "")}/chat/completions`;
     this.#model = options.model;
     this.#apiKey = options.apiKey;
     this.#temperature = options.temperature;
+    this.#extraBody = options.extraBody ?? {};
   }
 
   async *stream(request: LLMRequest, signal: AbortSignal): AsyncGenerator<LLMChunk> {
@@ -85,7 +92,7 @@ export class OpenAICompatibleLLM implements LLMClient {
         accept: "text/event-stream",
         ...(this.#apiKey ? { authorization: `Bearer ${this.#apiKey}` } : {}),
       },
-      body: JSON.stringify(buildBody(request, this.#model, this.#temperature)),
+      body: JSON.stringify(buildBody(request, this.#model, this.#temperature, this.#extraBody)),
     });
     if (!response.ok || !response.body) {
       const detail = (await response.text().catch(() => "")).slice(0, 300);

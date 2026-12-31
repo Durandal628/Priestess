@@ -40,7 +40,8 @@ export interface RuntimeOptions {
   readonly stage: Stage;
   readonly tools?: readonly Tool[];
   readonly memory?: RuntimeMemory;
-  readonly log?: (message: string) => void;
+  /** `problem` marks what the user should see even without the detailed log: she failed to answer or to speak. */
+  readonly log?: (message: string, problem?: boolean) => void;
   readonly clock?: () => number;
 }
 
@@ -55,7 +56,8 @@ export class Runtime {
   readonly #config: Config;
   readonly #persona: Persona;
   readonly #stage: Stage;
-  readonly #log: (message: string) => void;
+  readonly #log: (message: string, problem?: boolean) => void;
+  readonly #player: Player;
   readonly #clock: () => number;
   readonly #simulatedOutput: boolean;
   readonly #simulatedMind: boolean;
@@ -84,6 +86,7 @@ export class Runtime {
     this.#config = config;
     this.#persona = persona;
     this.#stage = stage;
+    this.#player = player;
     this.#log = options.log ?? (() => {});
     this.#clock = options.clock ?? Date.now;
     this.#simulatedOutput = tts.simulated || player.simulated;
@@ -183,6 +186,7 @@ export class Runtime {
     await Promise.all(replies.map((r) => r.done));
     await this.#speech.close();
     this.#stage.close?.();
+    this.#player.close?.();
     await this.#scheduler.close();
     await this.#consolidating;
     this.#memory?.reader.close();
@@ -324,7 +328,7 @@ export class Runtime {
       }
       this.#lateResults = this.#lateResults.filter((r) => !late.includes(r) && r.callId !== answering);
     } catch (error) {
-      if (!cancelled.aborted) this.#log(`reply ${generation} failed: ${error}`);
+      if (!cancelled.aborted) this.#log(`reply ${generation} failed: ${error}`, true);
     } finally {
       for (const callId of mine) {
         this.#awaiting.delete(callId);
@@ -403,6 +407,9 @@ export class Runtime {
   }
 
   #onReceipt({ kind, segment, time, reason, playedFraction, audioStartedAt }: Receipt): void {
+    if (reason && /^error: |_timeout$|^gap_exceeded$/.test(reason)) {
+      this.#log(`sentence ${segmentId(segment)} not spoken in full: ${reason}`, true);
+    }
     const turn = this.#turn(segment.generation);
     let text = "";
     if (kind === "finished" || kind === "interrupted") {

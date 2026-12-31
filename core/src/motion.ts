@@ -1,3 +1,5 @@
+import { LOUDNESS_STEP_MS } from "./speech/audio.ts";
+
 /** What the body is asked to look like, in Live2D's usual ranges: angles in degrees (-30..30), the rest 0..1. */
 export interface Pose {
   readonly angleX: number;
@@ -70,6 +72,8 @@ const GESTURE_STIFFNESS = 16;
 const MOUTH_STIFFNESS = 17;
 const BLINK_MS = 260;
 const SYLLABLE_MS = 200;
+/** The mouth spring trails its target by about this much, so it reads the loudness this far ahead. */
+const MOUTH_LEAD_MS = 90;
 const MAX_STEP_S = 1 / 60;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -91,7 +95,9 @@ export class Motion {
   #glanceUntil = 0;
   #gesture: { readonly shape: Gesture; readonly from: number } | null = null;
   #blinkAt: number;
+  #speakingFrom = 0;
   #speakingUntil = 0;
+  #loudness: readonly number[] | null = null;
   #syllableUntil = 0;
   #syllable = 0;
 
@@ -110,7 +116,10 @@ export class Motion {
     return true;
   }
 
-  speak(durationMs: number): void {
+  /** Without `loudness` the mouth makes up its syllables. */
+  speak(durationMs: number, loudness?: readonly number[]): void {
+    this.#loudness = loudness ?? null;
+    this.#speakingFrom = this.#now;
     this.#speakingUntil = this.#now + durationMs;
   }
 
@@ -183,9 +192,11 @@ export class Motion {
     return 1;
   }
 
-  /** Made-up syllables. Once she has a voice, the loudness of the audio belongs here instead. */
   #mouthTarget(now: number, speaking: boolean): number {
     if (!speaking) return 0;
+    if (this.#loudness) {
+      return this.#loudness[Math.floor((now - this.#speakingFrom + MOUTH_LEAD_MS) / LOUDNESS_STEP_MS)] ?? 0;
+    }
     if (now >= this.#syllableUntil) {
       this.#syllable = this.#syllable > 0.45 ? this.#between(0.12, 0.35) : this.#between(0.55, 0.95);
       this.#syllableUntil = now + SYLLABLE_MS * this.#between(0.7, 1.3);
