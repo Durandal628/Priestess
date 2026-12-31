@@ -5,7 +5,7 @@ import { test, type TestContext } from "node:test";
 import { ConfigError, parseConfig, type SpeechConfig } from "../src/config.ts";
 import { Motion } from "../src/motion.ts";
 import { loudness, type Audio } from "../src/speech/audio.ts";
-import { createTTS, decodeWav, encodeWav } from "../src/speech/voices.ts";
+import { createTTS, decodeWav } from "../src/speech/voices.ts";
 import { readJson } from "./helpers.ts";
 
 const RATE = 24_000;
@@ -17,6 +17,23 @@ function tone(...volumes: number[]): Audio {
     pcm.writeInt16LE(Math.round(volumes[Math.floor(i / RATE)]! * 32_000 * Math.sin(i / 10)), i * 2);
   }
   return { pcm, sampleRate: RATE, durationMs: volumes.length * 1000 };
+}
+
+function encodeWav({ pcm, sampleRate }: Audio): Buffer {
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write("WAVEfmt ", 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
 }
 
 async function serve(t: TestContext, status: number, reply: string | Buffer) {
