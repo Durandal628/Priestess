@@ -3,6 +3,7 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { CharacterAgent } from "../src/agent/agent.ts";
 import { createLLM, FakeLLM } from "../src/agent/llm.ts";
 import { ConfigError, parseConfig } from "../src/config.ts";
@@ -13,7 +14,7 @@ import { validate } from "../src/schema.ts";
 import { UNBUILT } from "../src/status.ts";
 import { config, event, readJson, ROOT } from "./helpers.ts";
 
-const PERSONA = new URL("persona", ROOT).pathname;
+const PERSONA = fileURLToPath(new URL("persona", ROOT));
 
 test("the shipped config is valid and mistakes are errors", () => {
   config();

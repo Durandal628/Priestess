@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { ACTS, Motion, type Pose } from "../src/motion.ts";
 import { loadPersona } from "../src/persona.ts";
 import { ROOT } from "./helpers.ts";
@@ -89,5 +90,5 @@ test("the mouth moves only while she speaks, and an interruption closes it", () 
 });
 
 test("she has a movement for every act the persona can write", () => {
-  for (const name of loadPersona(new URL("persona", ROOT).pathname, "v1").acts) assert.ok(ACTS.has(name), name);
+  for (const name of loadPersona(fileURLToPath(new URL("persona", ROOT)), "v1").acts) assert.ok(ACTS.has(name), name);
 });

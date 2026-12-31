@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
+import { fileURLToPath } from "node:url";
 import { lastUserText, type LLMChunk, type LLMClient, type LLMRequest } from "../src/agent/llm.ts";
 import { sleep } from "../src/async.ts";
 import type { Config } from "../src/config.ts";
@@ -13,7 +14,7 @@ import { join } from "node:path";
 import { MemoryCommitter, MemoryReader } from "../src/memory/store.ts";
 import { config, event, RecordingStage, ROOT } from "./helpers.ts";
 
-const persona = loadPersona(new URL("persona", ROOT).pathname, "v1");
+const persona = loadPersona(fileURLToPath(new URL("persona", ROOT)), "v1");
 
 class ScriptedLLM implements LLMClient {
   readonly simulated = true;
