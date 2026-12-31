@@ -176,6 +176,11 @@
           "type": "object",
           "description": "Extra fields sent with every request, for switches only one provider knows, such as enable_thinking.",
           "additionalProperties": true
+        },
+        "contextRole": {
+          "type": "string",
+          "description": "Where memory, tool results and reminders go: a system message before the last user message (default), or inside that user message, for models such as Qwen3.5 that accept a system message only at the start.",
+          "enum": ["system", "user"]
         }
       }
     },

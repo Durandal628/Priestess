@@ -1,0 +1,91 @@
+{
+  "$schema": "../contracts/config.schema.json",
+  "runtime": {
+    "allowSimulated": false,
+    "tickIntervalMs": 250,
+    "eventPort": 0
+  },
+  "director": {
+    "priorityUser": 80,
+    "priorityGame": 50,
+    "priorityLiveChat": 20,
+    "ttlUserMs": 60000,
+    "ttlGameMs": 10000,
+    "ttlLiveChatMs": 30000,
+    "minConfidence": 0.5,
+    "floorTimeoutMs": 15000,
+    "maxPending": 20,
+    "chatMinChars": 2,
+    "chatMaxChars": 200,
+    "priorityTool": 60,
+    "ttlToolMs": 30000,
+    "startDeadlineMs": 20000
+  },
+  "llm": {
+    "provider": "local",
+    "model": "priestess",
+    "baseUrl": "http://127.0.0.1:8080/v1",
+    "apiKeyEnv": "PRIESTESS_LLM_API_KEY",
+    "timeoutMs": 60000,
+    "historyTurns": 12,
+    "temperature": 0.8,
+    "extraBody": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "contextRole": "user"
+  },
+  "expression": {
+    "softMaxChars": 60,
+    "hardMaxChars": 120,
+    "maxDelayMs": 3000,
+    "blockedTerms": [],
+    "rewrites": []
+  },
+  "speech": {
+    "tts": "bailian",
+    "prefetch": 2,
+    "fakeMsPerChar": 30,
+    "synthesisTimeoutMs": 15000,
+    "playbackGraceMs": 2000,
+    "maxGapMs": 6000,
+    "voice": {
+      "url": "https://dashscope.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer",
+      "model": "cosyvoice-v3-flash",
+      "name": "longyingtao_v3",
+      "apiKeyEnv": "DASHSCOPE_API_KEY",
+      "sampleRate": 24000
+    }
+  },
+  "stage": {
+    "kind": "live2d",
+    "vtsUrl": "ws://127.0.0.1:8001"
+  },
+  "tools": {
+    "maxConcurrent": 4,
+    "timeoutMs": 20000,
+    "inlineWaitMs": 1500,
+    "maxRounds": 3,
+    "taskTimeoutMs": 1800000
+  },
+  "memory": {
+    "path": "data/memory.db",
+    "enabled": false,
+    "snapshotLimit": 20,
+    "handoffReserve": 5,
+    "consolidateIdleMs": 30000,
+    "episodeGapMs": 300000
+  },
+  "game": {
+    "title": "Arknights",
+    "maxObservationAgeMs": 2000,
+    "maxConsecutiveFailures": 3,
+    "serviceUrl": "",
+    "minConfidence": 0.6,
+    "pollIntervalMs": 500
+  },
+  "persona": {
+    "version": "v1"
+  }
+}

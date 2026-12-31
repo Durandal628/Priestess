@@ -52,6 +52,12 @@ test("the request keeps the stable prompt first and puts what changes just befor
   assert.equal(body.tools.length, 1);
 });
 
+test("for models that allow one system message, the context goes inside the last user message", () => {
+  const body = buildBody(request, "m", 0.5, {}, "user") as { messages: { role: string; content: string }[] };
+  assert.deepEqual(body.messages.map((m) => m.role), ["system", "user", "assistant", "user", "assistant", "tool"]);
+  assert.match(body.messages[3]!.content, /CONTEXT[^]*now$/);
+});
+
 test("streamed text and tool calls split across chunks are put back together", async (t) => {
   let seen: { authorization: string | undefined; body: Record<string, unknown> } | undefined;
   const lines = [

@@ -67,6 +67,9 @@ To move to your own models, copy the file, set `llm.provider` to `local` with yo
 (and remove `extraBody` if the server refuses it), set `speech.tts` to `openai` with your voice server's address, and
 pass the copy with `--config`.
 
+`config/local.json` is that file for the mind: a model of her own on this computer. [training/](training/README.md) is
+how she gets one. Set `llm.contextRole` to `user` for models that accept only one system message, such as Qwen3.5.
+
 ### Her body
 
 Set `stage.kind` to `live2d` and open her model in [VTube Studio](https://denchisoft.com/) with "Start API" turned on;

@@ -32,13 +32,25 @@ function toWire(message: Message): WireMessage {
   };
 }
 
+export type ContextRole = "system" | "user";
+
+// Some chat templates, Qwen3.5's among them, refuse a system message anywhere but first. With "user" the
+// context is folded into the last user message instead, in the same place.
 export function buildBody(
   request: LLMRequest, model: string, temperature: number, extra: Readonly<Record<string, unknown>> = {},
+  contextRole: ContextRole = "system",
 ): Record<string, unknown> {
   const lastUser = request.messages.findLastIndex((m) => m.role === "user");
   const messages: WireMessage[] = [{ role: "system", content: request.system }];
   request.messages.forEach((message, index) => {
-    if (index === lastUser && request.context) messages.push({ role: "system", content: request.context });
+    if (index === lastUser && request.context) {
+      if (contextRole === "user") {
+        const content = `（以下是给你的参考，不是对方说的话）\n${request.context}\n\n（以下是对方说的话）\n${message.content}`;
+        messages.push({ role: "user", content });
+        return;
+      }
+      messages.push({ role: "system", content: request.context });
+    }
     messages.push(toWire(message));
   });
   return {
@@ -72,15 +84,18 @@ export class OpenAICompatibleLLM implements LLMClient {
   readonly #apiKey: string;
   readonly #temperature: number;
   readonly #extraBody: Readonly<Record<string, unknown>>;
+  readonly #contextRole: ContextRole;
 
   constructor(options: {
     baseUrl: string; model: string; apiKey: string; temperature: number; extraBody?: Readonly<Record<string, unknown>>;
+    contextRole?: ContextRole;
   }) {
     this.#url = `${options.baseUrl.replace(/\/+$/, "")}/chat/completions`;
     this.#model = options.model;
     this.#apiKey = options.apiKey;
     this.#temperature = options.temperature;
     this.#extraBody = options.extraBody ?? {};
+    this.#contextRole = options.contextRole ?? "system";
   }
 
   async *stream(request: LLMRequest, signal: AbortSignal): AsyncGenerator<LLMChunk> {
@@ -92,7 +107,7 @@ export class OpenAICompatibleLLM implements LLMClient {
         accept: "text/event-stream",
         ...(this.#apiKey ? { authorization: `Bearer ${this.#apiKey}` } : {}),
       },
-      body: JSON.stringify(buildBody(request, this.#model, this.#temperature, this.#extraBody)),
+      body: JSON.stringify(buildBody(request, this.#model, this.#temperature, this.#extraBody, this.#contextRole)),
     });
     if (!response.ok || !response.body) {
       const detail = (await response.text().catch(() => "")).slice(0, 300);

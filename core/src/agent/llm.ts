@@ -64,5 +64,6 @@ export function createLLM(config: LLMConfig, env: NodeJS.ProcessEnv = process.en
   return new OpenAICompatibleLLM({
     baseUrl: config.baseUrl, model: config.model, apiKey, temperature: config.temperature,
     ...(config.extraBody ? { extraBody: config.extraBody } : {}),
+    ...(config.contextRole ? { contextRole: config.contextRole } : {}),
   });
 }

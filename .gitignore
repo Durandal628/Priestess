@@ -19,5 +19,6 @@ venv/
 
 # Local state: memory database, audio, logs, models
 /data/
+/training/work/
 
 node_modules/

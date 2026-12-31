@@ -28,6 +28,7 @@ export interface LLMConfig {
   readonly historyTurns: number;
   readonly temperature: number;
   readonly extraBody?: Readonly<Record<string, unknown>>;
+  readonly contextRole?: "system" | "user";
 }
 
 export interface Rewrite {
