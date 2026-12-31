@@ -83,7 +83,7 @@ export interface Config {
   readonly llm: LLMConfig;
   readonly expression: ExpressionConfig;
   readonly speech: SpeechConfig;
-  readonly stage: { readonly kind: "console" | "portrait" | "live2d" };
+  readonly stage: { readonly kind: "console" | "portrait" | "live2d"; readonly vtsUrl: string };
   readonly tools: ToolsConfig;
   readonly memory: MemoryConfig;
   readonly game: GameConfig;

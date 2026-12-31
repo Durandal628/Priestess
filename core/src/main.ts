@@ -6,12 +6,14 @@ import { sleep } from "./async.ts";
 import { loadConfig, type Config } from "./config.ts";
 import { createGameServiceClient, createGameTools } from "./integrations.ts";
 import { MemoryCommitter, MemoryReader } from "./memory/store.ts";
+import { ACTS } from "./motion.ts";
 import { loadPersona } from "./persona.ts";
 import { GET_TIME, Runtime, type RuntimeMemory } from "./runtime.ts";
 import { startEventServer, type EventServer } from "./server.ts";
 import { createAudioPlayer, createVoiceServiceTTS, FakePlayer, FakeTTS } from "./speech/audio.ts";
-import { ConsoleStage, createLive2DStage, createPortraitStage } from "./stage.ts";
+import { ConsoleStage, createPortraitStage, type Stage } from "./stage.ts";
 import { report } from "./status.ts";
+import { VTubeStudioStage } from "./vts.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -22,9 +24,13 @@ function openMemory(config: Config): RuntimeMemory | undefined {
   return { committer, reader: new MemoryReader(path) };
 }
 
+function createLive2DStage(config: Config): Stage {
+  return new VTubeStudioStage({ url: config.stage.vtsUrl, tokenPath: join(ROOT, "data/vts-token.txt") });
+}
+
 function createRuntime(config: Config, verbose: boolean): Runtime {
   const fake = config.speech.tts === "fake";
-  const stages = { console: () => new ConsoleStage(), portrait: createPortraitStage, live2d: createLive2DStage };
+  const stages = { console: () => new ConsoleStage(), portrait: createPortraitStage, live2d: () => createLive2DStage(config) };
   const game = config.game.serviceUrl
     ? createGameTools(createGameServiceClient(config.game.serviceUrl), config.game.pollIntervalMs)
     : [];
@@ -56,6 +62,22 @@ async function chat(runtime: Runtime, config: Config): Promise<void> {
   await runtime.waitIdle();
 }
 
+/** Moves her by hand, without a language model: an act's name, or any other text for her to mouth. */
+async function pose(config: Config): Promise<void> {
+  const stage = createLive2DStage(config);
+  console.log(`Acts: ${[...ACTS].join(", ")}. Any other text is spoken. /quit leaves.`);
+  try {
+    for await (const line of createInterface({ input: process.stdin })) {
+      const text = line.trim();
+      if (text === "/quit") return;
+      if (ACTS.has(text)) stage.act(text);
+      else if (text) stage.caption(text, text.length * 200);
+    }
+  } finally {
+    stage.close?.();
+  }
+}
+
 async function demo(runtime: Runtime): Promise<void> {
   for (const line of ["晚上好。", "现在几点？"]) {
     console.log(`\nYou: ${line}`);
@@ -77,6 +99,9 @@ async function demo(runtime: Runtime): Promise<void> {
 const [command, ...flags] = process.argv.slice(2);
 if (command === "status") {
   console.log(report());
+} else if (command === "pose") {
+  await pose(loadConfig(join(ROOT, "config/runtime.json")));
+  process.stdin.destroy();
 } else if (command === "chat" || command === "demo") {
   const config = loadConfig(join(ROOT, "config/runtime.json"));
   const verbose = flags.includes("--verbose");
@@ -94,6 +119,6 @@ if (command === "status") {
   }
   process.stdin.destroy();
 } else {
-  console.error("usage: node core/src/main.ts chat|demo|status [--verbose]");
+  console.error("usage: node core/src/main.ts chat|demo|pose|status [--verbose]");
   process.exitCode = 2;
 }

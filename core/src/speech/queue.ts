@@ -198,7 +198,7 @@ export class SpeechQueue {
       else this.#stage.act(cue.name);
     }
     if (!audio) return;
-    this.#stage.caption(segmentText(segment));
+    this.#stage.caption(segmentText(segment), audio.durationMs);
     job.durationMs = audio.durationMs;
     job.audioStartedAt = performance.now();
     job.audioClockAt = this.#clock();

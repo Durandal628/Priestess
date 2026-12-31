@@ -1,6 +1,6 @@
 import { connectLiveChat, connectOBS, connectSpeechInput, createGameServiceClient } from "./integrations.ts";
 import { createAudioPlayer, createVoiceServiceTTS } from "./speech/audio.ts";
-import { createLive2DStage, createPortraitStage } from "./stage.ts";
+import { createPortraitStage } from "./stage.ts";
 
 const BUILT = [
   "events: single entry, validation, duplicates, simulated flag, session and receive time, source authority",
@@ -9,19 +9,19 @@ const BUILT = [
   "tools: scheduler, schema checks, callId, inline and task modes, taskId, permission by source, results as events",
   "expression: segments, ACT/DELAY cues, release gate with rewrite, rebinding and recheck",
   "speech: ordered queue, interruption, receipts, synthesis and playback limits, gap limit",
+  "stage: continuous motion for the Live2D model open in VTube Studio (the mouth moves, but not to real audio yet)",
   "persona: versioned loader (the v1 text is a draft)",
   "memory: event log, committer with source rules and change log, snapshots by scene and audience, corrections, episode consolidation",
   "game (core): service client and the play_game / game_control tools; event port for other processes",
   "game (Python): task loop with ids, receipts, single executor, pause and take-over, direct control endpoint",
 ];
-const FAKE = ["LLM: fixed text unless llm.provider is cloud or local", "TTS and player: silent, timed", "stage: console text"];
+const FAKE = ["LLM: fixed text unless llm.provider is cloud or local", "TTS and player: silent, timed", "stage: console text unless stage.kind is live2d"];
 
 export const UNBUILT: readonly { phase: string; name: string; create: () => unknown }[] = [
   { phase: "A", name: "voice service TTS client", create: createVoiceServiceTTS },
   { phase: "A", name: "audio output", create: createAudioPlayer },
   { phase: "A", name: "microphone input", create: connectSpeechInput },
   { phase: "B", name: "portrait stage", create: createPortraitStage },
-  { phase: "after B", name: "Live2D stage", create: createLive2DStage },
   { phase: "D", name: "game service client without a configured URL", create: () => createGameServiceClient("") },
   { phase: "E", name: "OBS output", create: connectOBS },
   { phase: "E", name: "live chat input", create: connectLiveChat },

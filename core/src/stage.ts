@@ -3,9 +3,12 @@ import { NotBuiltError } from "./errors.ts";
 export interface Stage {
   act(name: string): void;
 
-  caption(text: string): void;
+  /** Called as the audio starts; `durationMs` is how long she will be speaking. */
+  caption(text: string, durationMs: number): void;
 
   reset(): void;
+
+  close?(): void;
 }
 
 export class ConsoleStage implements Stage {
@@ -30,8 +33,4 @@ export class ConsoleStage implements Stage {
 
 export function createPortraitStage(): Stage {
   throw new NotBuiltError("portrait stage", "B");
-}
-
-export function createLive2DStage(): Stage {
-  throw new NotBuiltError("Live2D stage", "after B");
 }

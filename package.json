@@ -9,6 +9,7 @@
   "scripts": {
     "demo": "node core/src/main.ts demo",
     "chat": "node core/src/main.ts chat",
+    "pose": "node core/src/main.ts pose",
     "status": "node core/src/main.ts status",
     "check": "tsc -p core",
     "test": "npm run test:core && npm run test:voice && npm run test:game",

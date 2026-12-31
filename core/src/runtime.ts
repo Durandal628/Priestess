@@ -54,6 +54,7 @@ function answerOf(result: TaskResult): string {
 export class Runtime {
   readonly #config: Config;
   readonly #persona: Persona;
+  readonly #stage: Stage;
   readonly #log: (message: string) => void;
   readonly #clock: () => number;
   readonly #simulatedOutput: boolean;
@@ -82,6 +83,7 @@ export class Runtime {
     const { config, persona, llm, tts, player, stage } = options;
     this.#config = config;
     this.#persona = persona;
+    this.#stage = stage;
     this.#log = options.log ?? (() => {});
     this.#clock = options.clock ?? Date.now;
     this.#simulatedOutput = tts.simulated || player.simulated;
@@ -180,6 +182,7 @@ export class Runtime {
     for (const { controller } of replies) controller.abort("closed");
     await Promise.all(replies.map((r) => r.done));
     await this.#speech.close();
+    this.#stage.close?.();
     await this.#scheduler.close();
     await this.#consolidating;
     this.#memory?.reader.close();

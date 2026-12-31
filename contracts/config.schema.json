@@ -279,12 +279,18 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "kind"
+        "kind",
+        "vtsUrl"
       ],
       "properties": {
+        "vtsUrl": {
+          "type": "string",
+          "description": "VTube Studio's plugin API, used by live2d.",
+          "minLength": 1
+        },
         "kind": {
           "type": "string",
-          "description": "portrait and live2d are not implemented.",
+          "description": "live2d moves the model open in VTube Studio. portrait is not implemented.",
           "enum": [
             "console",
             "portrait",

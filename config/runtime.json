@@ -46,7 +46,8 @@
     "maxGapMs": 6000
   },
   "stage": {
-    "kind": "console"
+    "kind": "console",
+    "vtsUrl": "ws://127.0.0.1:8001"
   },
   "tools": {
     "maxConcurrent": 4,
